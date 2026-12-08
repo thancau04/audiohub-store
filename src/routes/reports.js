@@ -1,6 +1,7 @@
 const express = require('express');
 const db = require('../db');
 const { requireAuth } = require('../auth');
+const { translateCategory, translateProductName, translateUserDisplay } = require('../i18n');
 
 const router = express.Router();
 
@@ -30,13 +31,14 @@ router.get('/', requireAuth, async (req, res, next) => {
         FROM orders
       `),
       db.query(`
-        SELECT oi.product_id, oi.product_name,
+        SELECT oi.product_id, p.sku, oi.product_name,
                SUM(oi.quantity)::int AS qty_sold,
                SUM(oi.line_total) AS revenue
         FROM order_items oi
         JOIN orders o ON o.id = oi.order_id
+        LEFT JOIN products p ON p.id = oi.product_id
         WHERE o.status = 'COMPLETED'
-        GROUP BY oi.product_id, oi.product_name
+        GROUP BY oi.product_id, p.sku, oi.product_name
         ORDER BY qty_sold DESC, revenue DESC
         LIMIT 8
       `),
@@ -59,7 +61,7 @@ router.get('/', requireAuth, async (req, res, next) => {
     ]);
 
     res.render('reports/index', {
-      title: 'Báo cáo & Xuất dữ liệu',
+      title: req.t('title.reports'),
       summary: summaryRes.rows[0],
       moves: moveSummaryRes.rows[0],
       topProducts: topProductsRes.rows,
@@ -80,14 +82,14 @@ router.get('/orders.csv', requireAuth, async (req, res, next) => {
       ORDER BY o.created_at DESC, o.id DESC
     `);
     const csv = toCsv(
-      ['Mã đơn', 'Khách hàng', 'Số điện thoại', 'Tổng tiền (VND)', 'Trạng thái', 'Người tạo', 'Ngày tạo'],
+      req.t('csv.ordersHeaders'),
       rows.map((r) => [
         r.order_code,
         r.customer_name,
         r.customer_phone || '',
         r.total_amount,
-        r.status,
-        r.creator_name,
+        r.status === 'CANCELLED' ? req.t('orders.statusCancelled') : req.t('orders.statusCompleted'),
+        translateUserDisplay(req.lang, r.creator_name),
         new Date(r.created_at).toISOString(),
       ])
     );
@@ -110,8 +112,16 @@ router.get('/inventory.csv', requireAuth, async (req, res, next) => {
       ORDER BY p.stock ASC, p.name ASC
     `);
     const csv = toCsv(
-      ['SKU', 'Tên sản phẩm', 'Danh mục', 'Thương hiệu', 'Đơn giá (VND)', 'Tồn kho', 'Giá trị tồn (VND)'],
-      rows.map((r) => [r.sku, r.name, r.category_name, r.brand_name, r.price, r.stock, r.stock_value])
+      req.t('csv.inventoryHeaders'),
+      rows.map((r) => [
+        r.sku,
+        translateProductName(req.lang, r.sku, r.name),
+        translateCategory(req.lang, r.category_name),
+        r.brand_name,
+        r.price,
+        r.stock,
+        r.stock_value,
+      ])
     );
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', 'attachment; filename="audiohub-inventory.csv"');

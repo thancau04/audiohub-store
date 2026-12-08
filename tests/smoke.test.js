@@ -89,6 +89,35 @@ test('Luồng HTTP, phân quyền, CSRF, transaction và CSV', async (t) => {
       assert.equal(notFound.status, 404);
     });
 
+    await t.test('Chuyển đổi ngôn ngữ EN / VI (i18n) và chống open redirect', async () => {
+      client.resetCookies();
+      const defaultHome = await client.request('/');
+      assert.equal(defaultHome.status, 200);
+      assert.match(defaultHome.text, /<html lang="en">/);
+      assert.match(defaultHome.text, /Store Overview/);
+
+      const switchVi = await client.request('/lang/vi?next=/products');
+      assert.equal(switchVi.status, 302);
+      assert.equal(switchVi.headers.get('location'), '/products');
+
+      const viHome = await client.request('/');
+      assert.equal(viHome.status, 200);
+      assert.match(viHome.text, /<html lang="vi">/);
+      assert.match(viHome.text, /Tổng quan cửa hàng/);
+
+      const evilRedirect = await client.request('/lang/vi?next=https://evil.com');
+      assert.equal(evilRedirect.status, 302);
+      assert.equal(evilRedirect.headers.get('location'), '/');
+
+      const switchEn = await client.request('/lang/en?next=/');
+      assert.equal(switchEn.status, 302);
+      assert.equal(switchEn.headers.get('location'), '/');
+
+      const enHome = await client.request('/');
+      assert.match(enHome.text, /<html lang="en">/);
+      assert.match(enHome.text, /Store Overview/);
+    });
+
     await t.test('Chưa đăng nhập bị chặn ở route quản lý và CSRF bị chặn khi thiếu token', async () => {
       for (const path of ['/products/new', '/inventory', '/orders', '/reports', '/admin/users']) {
         const res = await client.request(path);
@@ -121,6 +150,14 @@ test('Luồng HTTP, phân quyền, CSRF, transaction và CSV', async (t) => {
         [0xef, 0xbb, 0xbf],
         'CSV phải bắt đầu bằng UTF-8 BOM (EF BB BF)'
       );
+      assert.match(csvRes.text, /Order Code/);
+
+      await client.request('/lang/vi?next=/reports');
+      const csvViRes = await client.request('/reports/orders.csv');
+      assert.equal(csvViRes.status, 200);
+      assert.deepEqual([...csvViRes.raw.subarray(0, 3)], [0xef, 0xbb, 0xbf]);
+      assert.match(csvViRes.text, /Mã đơn/);
+      await client.request('/lang/en?next=/reports');
 
       const invPage = await client.request('/inventory');
       const csrf = client.extractCsrf(invPage.text);

@@ -1,10 +1,10 @@
 <div class="page-head">
   <div>
-    <h1>Sản phẩm</h1>
-    <p class="page-sub">Quản lý danh mục tai nghe và thiết bị âm thanh.</p>
+    <h1>{{t "title.products"}}</h1>
+    <p class="page-sub">{{t "products.subtitle"}}</p>
   </div>
   {{#if currentUser}}
-  <a class="btn btn-primary" href="/products/new">{{> icon name="plus"}} Thêm sản phẩm</a>
+  <a class="btn btn-primary" href="/products/new">{{> icon name="plus"}} {{t "btn.addProduct"}}</a>
   {{/if}}
 </div>
 
@@ -13,33 +13,31 @@
 <form class="search-bar" action="/products" method="get">
   <div class="input-icon">
     {{> icon name="search"}}
-    <input type="search" name="q" value="{{q}}" placeholder="Tìm theo tên, thương hiệu hoặc mã SKU...">
+    <input type="search" name="q" value="{{q}}" placeholder="{{t "products.searchPlaceholder"}}">
   </div>
   <select name="category">
-    <option value="">Tất cả danh mục</option>
+    <option value="">{{t "products.allCategories"}}</option>
     {{#each categories}}
-    <option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>
+    <option value="{{id}}" {{#if selected}}selected{{/if}}>{{tCat name}}</option>
     {{/each}}
   </select>
-  <button class="btn btn-primary" type="submit">Tìm kiếm</button>
-  {{#if hasFilter}}<a class="btn btn-ghost" href="/products">{{> icon name="x"}} Xóa bộ lọc</a>{{/if}}
+  <button class="btn btn-primary" type="submit">{{t "btn.search"}}</button>
+  {{#if hasFilter}}<a class="btn btn-ghost" href="/products">{{> icon name="x"}} {{t "btn.clearFilter"}}</a>{{/if}}
 </form>
 
-<p class="muted">
-  {{#if hasFilter}}Tìm thấy <strong>{{total}}</strong> sản phẩm phù hợp{{#if q}} với “{{q}}”{{/if}}.{{else}}Tổng cộng <strong>{{total}}</strong> sản phẩm.{{/if}}
-</p>
+<p class="muted">{{{summaryHtml}}}</p>
 
 {{#if products.length}}
 <div class="table-wrap">
   <table class="table">
     <thead>
       <tr>
-        <th>SKU</th>
-        <th>Sản phẩm</th>
-        <th>Danh mục</th>
-        <th>Kết nối</th>
-        <th class="num">Giá</th>
-        <th class="num">Tồn</th>
+        <th>{{t "products.col.sku"}}</th>
+        <th>{{t "products.col.product"}}</th>
+        <th>{{t "products.col.category"}}</th>
+        <th>{{t "products.col.connection"}}</th>
+        <th class="num">{{t "products.col.price"}}</th>
+        <th class="num">{{t "products.col.stock"}}</th>
         {{#if currentUser}}<th></th>{{/if}}
       </tr>
     </thead>
@@ -48,22 +46,22 @@
       <tr>
         <td><code>{{sku}}</code></td>
         <td>
-          <a href="/products/{{id}}">{{name}}</a>
+          <a href="/products/{{id}}">{{tProdName sku name}}</a>
           <div class="muted small">{{brand_name}}</div>
         </td>
-        <td>{{category_name}}</td>
-        <td class="muted">{{connection_type}}</td>
+        <td>{{tCat category_name}}</td>
+        <td class="muted">{{tConn connection_type}}</td>
         <td class="num">{{formatPrice price}}</td>
         <td class="num">
           {{#if (isLowStock stock)}}<span class="badge {{#if stock}}badge-warn{{else}}badge-err{{/if}}">{{stock}}</span>{{else}}{{stock}}{{/if}}
         </td>
         {{#if ../currentUser}}
         <td class="actions">
-          <a class="btn btn-sm" href="/products/{{id}}/edit">{{> icon name="pencil"}} Sửa</a>
+          <a class="btn btn-sm" href="/products/{{id}}/edit">{{> icon name="pencil"}} {{t "btn.edit"}}</a>
           {{#if ../isAdmin}}
-          <form action="/products/{{id}}/delete" method="post" data-confirm="Bạn chắc chắn muốn xóa sản phẩm này?">
+          <form action="/products/{{id}}/delete" method="post" data-confirm="{{t "products.deleteConfirm"}}">
             <input type="hidden" name="_csrf" value="{{../csrfToken}}">
-            <button class="btn btn-sm btn-danger-ghost" type="submit">{{> icon name="trash"}} Xóa</button>
+            <button class="btn btn-sm btn-danger-ghost" type="submit">{{> icon name="trash"}} {{t "btn.delete"}}</button>
           </form>
           {{/if}}
         </td>
@@ -76,16 +74,16 @@
 
 {{#if totalPages}}
 <nav class="pager">
-  {{#if hasPrev}}<a class="btn btn-sm" href="{{prevUrl}}">{{> icon name="chevron-left"}} Trước</a>{{/if}}
-  <span class="muted">Trang {{page}} / {{totalPages}}</span>
-  {{#if hasNext}}<a class="btn btn-sm" href="{{nextUrl}}">Sau {{> icon name="chevron-right"}}</a>{{/if}}
+  {{#if hasPrev}}<a class="btn btn-sm" href="{{prevUrl}}">{{> icon name="chevron-left"}} {{t "btn.prev"}}</a>{{/if}}
+  <span class="muted">{{t "products.pageInfo" page=page totalPages=totalPages}}</span>
+  {{#if hasNext}}<a class="btn btn-sm" href="{{nextUrl}}">{{t "btn.next"}} {{> icon name="chevron-right"}}</a>{{/if}}
 </nav>
 {{/if}}
 {{else}}
 <div class="card empty">
-  <p class="muted">Không tìm thấy sản phẩm nào.</p>
+  <p class="muted">{{t "products.empty"}}</p>
   {{#if currentUser}}
-  <a class="btn btn-primary" href="/products/new">{{> icon name="plus"}} Thêm sản phẩm mới</a>
+  <a class="btn btn-primary" href="/products/new">{{> icon name="plus"}} {{t "products.addNew"}}</a>
   {{/if}}
 </div>
 {{/if}}

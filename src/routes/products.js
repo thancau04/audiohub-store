@@ -3,24 +3,22 @@ const multer = require('multer');
 const db = require('../db');
 const cloudinary = require('../cloudinary');
 const { requireAuth, requireAdmin, verifyCsrf } = require('../auth');
+const { translateConnection } = require('../i18n');
 
 const router = express.Router();
 
 const PAGE_SIZE = 8;
 const CONNECTION_TYPES = ['Có dây', 'Bluetooth', 'Có dây + Bluetooth', 'Không dây 2.4GHz'];
 const ALLOWED_MIME = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
-const MESSAGES = {
-  created: 'Đã thêm sản phẩm mới.',
-  updated: 'Đã cập nhật sản phẩm.',
-  deleted: 'Đã xóa sản phẩm.',
-};
 
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter(req, file, cb) {
     if (!ALLOWED_MIME.has(file.mimetype)) {
-      return cb(new Error('Chỉ hỗ trợ file ảnh JPG, PNG, WebP hoặc GIF.'));
+      const err = new Error('INVALID_MIME');
+      err.code = 'INVALID_MIME';
+      return cb(err);
     }
     return cb(null, true);
   },
@@ -30,10 +28,9 @@ const upload = multer({
 function parseProductUpload(req, res, next) {
   upload.single('image_file')(req, res, (err) => {
     if (err) {
-      req.uploadError =
-        err.code === 'LIMIT_FILE_SIZE'
-          ? 'File ảnh vượt quá giới hạn 5MB.'
-          : err.message || 'Không thể đọc file ảnh tải lên.';
+      if (err.code === 'LIMIT_FILE_SIZE') req.uploadErrorKey = 'err.uploadSize';
+      else if (err.code === 'INVALID_MIME') req.uploadErrorKey = 'err.uploadMime';
+      else req.uploadErrorKey = 'err.uploadRead';
     }
     next();
   });
@@ -60,15 +57,19 @@ function withSelected(rows, selectedId) {
   return rows.map((r) => ({ ...r, selected: String(r.id) === String(selectedId) }));
 }
 
-function connectionOptions(selected) {
-  return CONNECTION_TYPES.map((name) => ({ name, selected: name === selected }));
+function connectionOptions(lang, selected) {
+  return CONNECTION_TYPES.map((name) => ({
+    value: name,
+    label: translateConnection(lang, name),
+    selected: name === selected,
+  }));
 }
 
 function parseId(raw) {
   return /^\d+$/.test(raw) ? Number(raw) : null;
 }
 
-function validateProduct(body) {
+function validateProduct(body, t) {
   const str = (v) => (typeof v === 'string' ? v.trim() : '');
   const values = {
     sku: str(body.sku).toUpperCase(),
@@ -86,28 +87,31 @@ function validateProduct(body) {
   };
   const errors = [];
 
-  if (!values.sku) errors.push('Mã SKU không được để trống.');
-  else if (values.sku.length > 40) errors.push('Mã SKU tối đa 40 ký tự.');
+  if (!values.sku) errors.push(t('val.skuRequired'));
+  else if (values.sku.length > 40) errors.push(t('val.skuMax'));
 
-  if (!values.name) errors.push('Tên sản phẩm không được để trống.');
-  else if (values.name.length > 200) errors.push('Tên sản phẩm tối đa 200 ký tự.');
+  if (!values.name) errors.push(t('val.nameRequired'));
+  else if (values.name.length > 200) errors.push(t('val.nameMax'));
 
-  if (!parseId(values.category_id)) errors.push('Vui lòng chọn danh mục.');
-  if (!parseId(values.brand_id)) errors.push('Vui lòng chọn thương hiệu.');
+  if (!parseId(values.category_id)) errors.push(t('val.categoryRequired'));
+  if (!parseId(values.brand_id)) errors.push(t('val.brandRequired'));
 
-  if (!/^\d+$/.test(values.price)) errors.push('Giá phải là số nguyên không âm (VND).');
-  if (!/^\d+$/.test(values.stock)) errors.push('Tồn kho phải là số nguyên không âm.');
+  if (!/^\d+$/.test(values.price)) errors.push(t('val.priceInt'));
+  if (!/^\d+$/.test(values.stock)) errors.push(t('val.stockInt'));
 
-  for (const [field, label] of [['impedance_ohm', 'Trở kháng'], ['driver_size_mm', 'Kích thước driver']]) {
+  for (const [field, labelKey] of [
+    ['impedance_ohm', 'val.impedanceLabel'],
+    ['driver_size_mm', 'val.driverLabel'],
+  ]) {
     if (values[field] && !/^[1-9]\d*$/.test(values[field])) {
-      errors.push(`${label} phải là số nguyên dương hoặc để trống.`);
+      errors.push(t('val.positiveInt', { label: t(labelKey) }));
     }
   }
   if (!CONNECTION_TYPES.includes(values.connection_type)) {
-    errors.push('Kiểu kết nối không hợp lệ.');
+    errors.push(t('val.connectionInvalid'));
   }
   if (values.image_url && !/^https?:\/\//i.test(values.image_url)) {
-    errors.push('Link ảnh phải bắt đầu bằng http:// hoặc https://.');
+    errors.push(t('val.imageUrlInvalid'));
   }
   return { values, errors };
 }
@@ -124,14 +128,14 @@ function toParams(v) {
   ];
 }
 
-function dbErrorMessage(err) {
-  if (err.code === '23505') return 'Mã SKU đã tồn tại, vui lòng dùng mã khác.';
-  if (err.code === '23503') return 'Danh mục hoặc thương hiệu không tồn tại.';
-  if (err.code === '23514') return 'Dữ liệu vi phạm ràng buộc của cơ sở dữ liệu (giá, tồn kho hoặc thông số).';
+function dbErrorMessage(err, t) {
+  if (err.code === '23505') return t('db.duplicateSku');
+  if (err.code === '23503') return t('db.fkInvalid');
+  if (err.code === '23514') return t('db.checkViolation');
   return null;
 }
 
-async function renderForm(res, { status = 200, title, action, submitLabel, values, errors = [] }) {
+async function renderForm(req, res, { status = 200, title, action, submitLabel, values, errors = [] }) {
   const { categories, brands } = await loadLookups();
   res.status(status).render('products/form', {
     title,
@@ -142,7 +146,7 @@ async function renderForm(res, { status = 200, title, action, submitLabel, value
     cloudinaryReady: cloudinary.isConfigured(),
     categories: withSelected(categories, values.category_id),
     brands: withSelected(brands, values.brand_id),
-    connectionTypes: connectionOptions(values.connection_type),
+    connectionTypes: connectionOptions(req.lang, values.connection_type),
   });
 }
 
@@ -186,6 +190,15 @@ async function searchProducts({ q = '', category = '', page = 1, pageSize = PAGE
   return { rows: listRes.rows, total, totalPages, page: current };
 }
 
+function getFlash(req) {
+  const map = {
+    created: req.t('msg.productCreated'),
+    updated: req.t('msg.productUpdated'),
+    deleted: req.t('msg.productDeleted'),
+  };
+  return map[req.query.msg] || null;
+}
+
 // ---------- Các route ----------
 
 router.get('/', async (req, res, next) => {
@@ -207,12 +220,19 @@ router.get('/', async (req, res, next) => {
       return `/products?${sp.toString()}`;
     };
 
+    const summaryHtml = q || category
+      ? q
+        ? req.t('products.foundFilterQuery', { total: result.total, q })
+        : req.t('products.foundFilter', { total: result.total })
+      : req.t('products.totalCount', { total: result.total });
+
     res.render('products/list', {
-      title: 'Sản phẩm',
+      title: req.t('title.products'),
       products: result.rows,
       total: result.total,
       q,
       hasFilter: Boolean(q || category),
+      summaryHtml,
       categories: withSelected(lookups.categories, category),
       page: result.page,
       totalPages: result.totalPages,
@@ -220,7 +240,7 @@ router.get('/', async (req, res, next) => {
       hasNext: result.page < result.totalPages,
       prevUrl: buildUrl(result.page - 1),
       nextUrl: buildUrl(result.page + 1),
-      flash: MESSAGES[req.query.msg] || null,
+      flash: getFlash(req),
     });
   } catch (err) {
     next(err);
@@ -229,10 +249,10 @@ router.get('/', async (req, res, next) => {
 
 router.get('/new', requireAuth, async (req, res, next) => {
   try {
-    await renderForm(res, {
-      title: 'Thêm sản phẩm',
+    await renderForm(req, res, {
+      title: req.t('title.productNew'),
       action: '/products',
-      submitLabel: 'Thêm sản phẩm',
+      submitLabel: req.t('btn.addProduct'),
       values: EMPTY_PRODUCT,
     });
   } catch (err) {
@@ -241,19 +261,24 @@ router.get('/new', requireAuth, async (req, res, next) => {
 });
 
 router.post('/', requireAuth, parseProductUpload, verifyCsrf, async (req, res, next) => {
-  const { values, errors } = validateProduct(req.body || {});
-  if (req.uploadError) errors.unshift(req.uploadError);
-  const form = { title: 'Thêm sản phẩm', action: '/products', submitLabel: 'Thêm sản phẩm', values };
+  const { values, errors } = validateProduct(req.body || {}, req.t);
+  if (req.uploadErrorKey) errors.unshift(req.t(req.uploadErrorKey));
+  const form = {
+    title: req.t('title.productNew'),
+    action: '/products',
+    submitLabel: req.t('btn.addProduct'),
+    values,
+  };
 
   try {
-    if (errors.length) return await renderForm(res, { ...form, status: 400, errors });
+    if (errors.length) return await renderForm(req, res, { ...form, status: 400, errors });
 
     if (req.file) {
       if (!cloudinary.isConfigured()) {
-        return await renderForm(res, {
+        return await renderForm(req, res, {
           ...form,
           status: 400,
-          errors: ['Server chưa cấu hình Cloudinary để tải ảnh lên. Vui lòng dán link ảnh hoặc cấu hình biến môi trường Cloudinary.'],
+          errors: [req.t('err.cloudinaryMissing')],
         });
       }
       const uploaded = await cloudinary.uploadBuffer(req.file.buffer);
@@ -270,8 +295,8 @@ router.post('/', requireAuth, parseProductUpload, verifyCsrf, async (req, res, n
     );
     return res.redirect(`/products/${rows[0].id}?msg=created`);
   } catch (err) {
-    const message = dbErrorMessage(err);
-    if (message) return renderForm(res, { ...form, status: 400, errors: [message] }).catch(next);
+    const message = dbErrorMessage(err, req.t);
+    if (message) return renderForm(req, res, { ...form, status: 400, errors: [message] }).catch(next);
     return next(err);
   }
 });
@@ -285,7 +310,7 @@ router.get('/:id', async (req, res, next) => {
     res.render('products/detail', {
       title: rows[0].name,
       p: rows[0],
-      flash: MESSAGES[req.query.msg] || null,
+      flash: getFlash(req),
     });
   } catch (err) {
     next(err);
@@ -303,10 +328,10 @@ router.get('/:id/edit', requireAuth, async (req, res, next) => {
       ...EMPTY_PRODUCT,
       ...Object.fromEntries(Object.entries(p).map(([k, v]) => [k, v === null ? '' : String(v)])),
     };
-    await renderForm(res, {
-      title: `Sửa: ${p.name}`,
+    await renderForm(req, res, {
+      title: req.t('title.productEditNamed', { name: p.name }),
       action: `/products/${id}`,
-      submitLabel: 'Lưu thay đổi',
+      submitLabel: req.t('btn.saveChanges'),
       values,
     });
   } catch (err) {
@@ -317,19 +342,24 @@ router.get('/:id/edit', requireAuth, async (req, res, next) => {
 router.post('/:id', requireAuth, parseProductUpload, verifyCsrf, async (req, res, next) => {
   const id = parseId(req.params.id);
   if (!id) return next();
-  const { values, errors } = validateProduct(req.body || {});
-  if (req.uploadError) errors.unshift(req.uploadError);
-  const form = { title: 'Sửa sản phẩm', action: `/products/${id}`, submitLabel: 'Lưu thay đổi', values };
+  const { values, errors } = validateProduct(req.body || {}, req.t);
+  if (req.uploadErrorKey) errors.unshift(req.t(req.uploadErrorKey));
+  const form = {
+    title: req.t('title.productEdit'),
+    action: `/products/${id}`,
+    submitLabel: req.t('btn.saveChanges'),
+    values,
+  };
 
   try {
-    if (errors.length) return await renderForm(res, { ...form, status: 400, errors });
+    if (errors.length) return await renderForm(req, res, { ...form, status: 400, errors });
 
     if (req.file) {
       if (!cloudinary.isConfigured()) {
-        return await renderForm(res, {
+        return await renderForm(req, res, {
           ...form,
           status: 400,
-          errors: ['Server chưa cấu hình Cloudinary để tải ảnh lên.'],
+          errors: [req.t('err.cloudinaryMissingShort')],
         });
       }
       const uploaded = await cloudinary.uploadBuffer(req.file.buffer);
@@ -347,8 +377,8 @@ router.post('/:id', requireAuth, parseProductUpload, verifyCsrf, async (req, res
     if (!result.rowCount) return next();
     return res.redirect(`/products/${id}?msg=updated`);
   } catch (err) {
-    const message = dbErrorMessage(err);
-    if (message) return renderForm(res, { ...form, status: 400, errors: [message] }).catch(next);
+    const message = dbErrorMessage(err, req.t);
+    if (message) return renderForm(req, res, { ...form, status: 400, errors: [message] }).catch(next);
     return next(err);
   }
 });
@@ -364,9 +394,9 @@ router.post('/:id/delete', requireAdmin, verifyCsrf, async (req, res, next) => {
   } catch (err) {
     if (err.code === '23503') {
       return res.status(400).render('error', {
-        title: 'Không thể xóa sản phẩm',
+        title: req.t('title.cannotDeleteProduct'),
         code: 400,
-        message: 'Sản phẩm này đã xuất hiện trong đơn hàng nên không thể xóa để giữ lịch sử giao dịch.',
+        message: req.t('err.productDeleteInOrder'),
       });
     }
     return next(err);

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="{{lang}}">
 
 <head>
   <meta charset="UTF-8">
@@ -20,42 +20,49 @@
         <span>Audio<span class="brand-accent">Hub</span></span>
       </a>
       <nav class="nav">
-        <a class="nav-link {{#if (eq navActive "home")}}is-active{{/if}}" href="/">{{> icon name="dashboard"}} Tổng quan</a>
-        <a class="nav-link {{#if (eq navActive "products")}}is-active{{/if}}" href="/products">{{> icon name="package"}} Sản phẩm</a>
+        <a class="nav-link {{#if (eq navActive "home")}}is-active{{/if}}" href="/">{{> icon name="dashboard"}} {{t "nav.overview"}}</a>
+        <a class="nav-link {{#if (eq navActive "products")}}is-active{{/if}}" href="/products">{{> icon name="package"}} {{t "nav.products"}}</a>
         {{#if currentUser}}
-        <a class="nav-link {{#if (eq navActive "inventory")}}is-active{{/if}}" href="/inventory">{{> icon name="warehouse"}} Kho</a>
-        <a class="nav-link {{#if (eq navActive "orders")}}is-active{{/if}}" href="/orders">{{> icon name="shopping-cart"}} Đơn hàng</a>
-        <a class="nav-link {{#if (eq navActive "reports")}}is-active{{/if}}" href="/reports">{{> icon name="bar-chart"}} Báo cáo</a>
+        <a class="nav-link {{#if (eq navActive "inventory")}}is-active{{/if}}" href="/inventory">{{> icon name="warehouse"}} {{t "nav.inventory"}}</a>
+        <a class="nav-link {{#if (eq navActive "orders")}}is-active{{/if}}" href="/orders">{{> icon name="shopping-cart"}} {{t "nav.orders"}}</a>
+        <a class="nav-link {{#if (eq navActive "reports")}}is-active{{/if}}" href="/reports">{{> icon name="bar-chart"}} {{t "nav.reports"}}</a>
         {{#if isAdmin}}
-        <a class="nav-link nav-admin {{#if (eq navActive "admin")}}is-active{{/if}}" href="/admin/users">{{> icon name="users"}} Nhân viên</a>
+        <a class="nav-link nav-admin {{#if (eq navActive "admin")}}is-active{{/if}}" href="/admin/users">{{> icon name="users"}} {{t "nav.users"}}</a>
         {{/if}}
+        {{/if}}
+
         <span class="nav-divider"></span>
-        <a class="btn btn-primary btn-sm" href="/products/new">{{> icon name="plus"}} Thêm</a>
+        <div class="lang-switch" role="group" aria-label="Language">
+          <a class="lang-btn {{#if isEn}}is-active{{/if}}" href="/lang/en?next={{urlEncode currentPath}}" title="{{t "lang.switchToEn"}}">EN</a>
+          <a class="lang-btn {{#if isVi}}is-active{{/if}}" href="/lang/vi?next={{urlEncode currentPath}}" title="{{t "lang.switchToVi"}}">VI</a>
+        </div>
+
+        {{#if currentUser}}
+        <a class="btn btn-primary btn-sm" href="/products/new">{{> icon name="plus"}} {{t "nav.addShort"}}</a>
         <div class="user-menu">
           <span class="user-pill" title="{{currentUser.username}}">
             <span class="role-dot {{#if isAdmin}}is-admin{{/if}}"></span>
-            <span class="user-name">{{currentUser.full_name}}</span>
+            <span class="user-name">{{tUser currentUser.full_name}}</span>
             <span class="role-tag">{{currentUser.role}}</span>
           </span>
           <form action="/logout" method="post">
             <input type="hidden" name="_csrf" value="{{csrfToken}}">
-            <button class="btn btn-ghost btn-sm" type="submit" title="Đăng xuất">{{> icon name="log-out"}}</button>
+            <button class="btn btn-ghost btn-sm" type="submit" title="{{t "nav.logout"}}">{{> icon name="log-out"}}</button>
           </form>
         </div>
         {{else}}
-        <span class="nav-divider"></span>
-        <a class="btn btn-primary btn-sm" href="/login">{{> icon name="log-in"}} Đăng nhập</a>
+        <a class="btn btn-primary btn-sm" href="/login">{{> icon name="log-in"}} {{t "nav.login"}}</a>
         {{/if}}
       </nav>
     </div>
     {{#if currentUser}}
     <div class="mobile-nav container">
-      <a class="{{#if (eq navActive "home")}}is-active{{/if}}" href="/">Tổng quan</a>
-      <a class="{{#if (eq navActive "products")}}is-active{{/if}}" href="/products">Sản phẩm</a>
-      <a class="{{#if (eq navActive "inventory")}}is-active{{/if}}" href="/inventory">Kho</a>
-      <a class="{{#if (eq navActive "orders")}}is-active{{/if}}" href="/orders">Đơn hàng</a>
-      <a class="{{#if (eq navActive "reports")}}is-active{{/if}}" href="/reports">Báo cáo</a>
-      {{#if isAdmin}}<a class="{{#if (eq navActive "admin")}}is-active{{/if}}" href="/admin/users">Nhân viên</a>{{/if}}
+      <a class="{{#if (eq navActive "home")}}is-active{{/if}}" href="/">{{t "nav.overview"}}</a>
+      <a class="{{#if (eq navActive "products")}}is-active{{/if}}" href="/products">{{t "nav.products"}}</a>
+      <a class="{{#if (eq navActive "inventory")}}is-active{{/if}}" href="/inventory">{{t "nav.inventory"}}</a>
+      <a class="{{#if (eq navActive "orders")}}is-active{{/if}}" href="/orders">{{t "nav.orders"}}</a>
+      <a class="{{#if (eq navActive "reports")}}is-active{{/if}}" href="/reports">{{t "nav.reports"}}</a>
+      {{#if isAdmin}}<a class="{{#if (eq navActive "admin")}}is-active{{/if}}" href="/admin/users">{{t "nav.users"}}</a>{{/if}}
     </div>
     {{/if}}
   </header>
@@ -66,7 +73,7 @@
 
   <footer class="footer">
     <div class="container">
-      AudioHub · Hệ thống quản lý cửa hàng tai nghe và thiết bị âm thanh · Node.js + PostgreSQL trên Render.
+      {{t "footer.text"}}
     </div>
   </footer>
 </body>

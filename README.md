@@ -16,10 +16,13 @@
    - Xác thực session lưu trên PostgreSQL (`connect-pg-simple`), mật khẩu băm `scrypt` (`crypto.scryptSync`).
    - Vai trò: khách xem được trang công khai; `staff` thao tác sản phẩm/kho/đơn/báo cáo; `admin` được xóa sản phẩm, hủy đơn và quản lý tài khoản (`/admin/users`).
    - Bảo mật: `helmet` (CSP), `express-rate-limit`, bảo vệ CSRF theo từng phiên, chống CSV formula injection.
-4. **Đo lường & vận hành Cloud:**
+4. **Đa ngôn ngữ EN / VI (`GET /lang/:code`):**
+   - Giao diện mặc định **Tiếng Anh (EN)**, hỗ trợ chuyển nhanh giữa **EN | VI** trên thanh điều hướng (lưu bằng cookie `audiohub_lang`, tùy chỉnh mặc định qua `DEFAULT_LANG`).
+   - Tự động chuyển đổi nhãn giao diện, thông báo lỗi/xác thực, danh mục, kiểu kết nối, mô tả sản phẩm mẫu và tiêu đề cột file CSV.
+5. **Đo lường & vận hành Cloud:**
    - `GET /health` và `GET /api/metrics`: theo dõi kết nối DB, uptime, RAM và độ trễ (avg/p95/max).
    - `npm run bench`: script đo cold start và chịu tải nhẹ.
-5. **Docker, CI/CD & Sao lưu tự động:**
+6. **Docker, CI/CD & Sao lưu tự động:**
    - `Dockerfile` + `docker-compose.yml` chạy trọn bộ App + PostgreSQL 18.
    - GitHub Actions CI (`.github/workflows/ci.yml`): kiểm tra cú pháp + chạy test tích hợp trên Postgres 18 trước khi Render auto-deploy (`After CI Checks Pass`).
    - GitHub Actions Backup (`.github/workflows/backup-db.yml`): sao lưu tự động hằng ngày bằng `pg_dump` 18, lưu artifact 30 ngày, kèm script khôi phục `scripts/restore-db.sh` / `scripts/restore-db.ps1`.
@@ -58,6 +61,7 @@ npm start                   # mở http://localhost:3000
 | `PORT` | Không | Cổng chạy (Render tự cấp, local mặc định 3000) |
 | `DB_SSL` | Không | `true` / `false` để ép bật/tắt SSL; bỏ trống = tự nhận diện |
 | `AUTO_DB_INIT` | Không | `true` = tự tạo bảng và nạp dữ liệu mẫu khi server khởi động |
+| `DEFAULT_LANG` | Không | Ngôn ngữ mặc định (`en` hoặc `vi`, mặc định `en`) |
 | `CLOUDINARY_CLOUD_NAME` | Không | Tên cloud Cloudinary (để upload ảnh từ form) |
 | `CLOUDINARY_API_KEY` | Không | API Key Cloudinary |
 | `CLOUDINARY_API_SECRET` | Không | API Secret Cloudinary |

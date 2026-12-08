@@ -36,18 +36,18 @@ function verifyCsrf(req, res, next) {
   const expected = req.session ? req.session.csrfToken : '';
   if (!token || !expected) {
     return res.status(403).render('error', {
-      title: 'Phiên không hợp lệ',
+      title: req.t('title.invalidSession'),
       code: 403,
-      message: 'Mã bảo vệ CSRF không hợp lệ hoặc phiên đã hết hạn. Vui lòng tải lại trang và thử lại.',
+      message: req.t('err.csrfInvalid'),
     });
   }
   const a = Buffer.from(String(token));
   const b = Buffer.from(String(expected));
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
     return res.status(403).render('error', {
-      title: 'Phiên không hợp lệ',
+      title: req.t('title.invalidSession'),
       code: 403,
-      message: 'Mã bảo vệ CSRF không khớp. Vui lòng tải lại trang và thử lại.',
+      message: req.t('err.csrfMismatch'),
     });
   }
   return next();
@@ -66,9 +66,9 @@ function requireAdmin(req, res, next) {
   }
   if (req.session.user.role !== 'admin') {
     return res.status(403).render('error', {
-      title: 'Không đủ quyền',
+      title: req.t('title.forbidden'),
       code: 403,
-      message: 'Thao tác này chỉ dành cho tài khoản Quản trị viên (admin).',
+      message: req.t('err.adminOnly'),
     });
   }
   return next();

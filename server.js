@@ -10,6 +10,12 @@ const rateLimit = require('express-rate-limit');
 
 const db = require('./src/db');
 const helpers = require('./src/helpers');
+const {
+  SUPPORTED_LANGS,
+  LANG_COOKIE,
+  safeNextPath,
+  i18nMiddleware,
+} = require('./src/i18n');
 const { attachLocals } = require('./src/auth');
 const { metricsMiddleware } = require('./src/metrics');
 const authRouter = require('./src/routes/auth');
@@ -53,6 +59,7 @@ app.use(
 app.use(metricsMiddleware);
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, 'public')));
+app.use(i18nMiddleware);
 
 // Giới hạn tần suất request chung (bỏ qua /health để UptimeRobot không bị chặn)
 app.use(
@@ -108,6 +115,31 @@ app.use((req, res, next) => {
   next();
 });
 
+// Chuyển đổi ngôn ngữ EN / VI
+app.get('/lang/:code', (req, res) => {
+  const code = (req.params.code || '').toLowerCase();
+  if (SUPPORTED_LANGS.includes(code)) {
+    res.cookie(LANG_COOKIE, code, {
+      maxAge: 365 * 24 * 60 * 60 * 1000,
+      sameSite: 'lax',
+      path: '/',
+      secure: process.env.NODE_ENV === 'production',
+    });
+  }
+  let target = safeNextPath(req.query.next);
+  if (!req.query.next && req.get('referer')) {
+    try {
+      const ref = new URL(req.get('referer'));
+      if (ref.host === req.get('host')) {
+        target = safeNextPath(`${ref.pathname}${ref.search}`);
+      }
+    } catch {
+      // Bỏ qua referer không hợp lệ
+    }
+  }
+  return res.redirect(target);
+});
+
 // Trang tổng quan
 app.get('/', async (req, res, next) => {
   try {
@@ -119,11 +151,11 @@ app.get('/', async (req, res, next) => {
                COUNT(*) FILTER (WHERE stock <= 5)::int AS low_stock
         FROM products`),
       db.query(`
-        SELECT p.id, p.name, p.price, p.stock, b.name AS brand_name
+        SELECT p.id, p.sku, p.name, p.price, p.stock, b.name AS brand_name
         FROM products p JOIN brands b ON b.id = p.brand_id
         ORDER BY p.created_at DESC, p.id DESC LIMIT 5`),
       db.query(`
-        SELECT id, name, stock FROM products
+        SELECT id, sku, name, stock FROM products
         WHERE stock <= 5 ORDER BY stock ASC, name LIMIT 5`),
       db.query(`
         SELECT c.name, COUNT(p.id)::int AS n
@@ -131,7 +163,7 @@ app.get('/', async (req, res, next) => {
         GROUP BY c.id ORDER BY n DESC, c.name`),
     ]);
     res.render('home', {
-      title: 'Tổng quan',
+      title: req.t('title.home'),
       stats: stats.rows[0],
       latest: latest.rows,
       lowStock: lowStock.rows,
@@ -152,9 +184,9 @@ app.use('/', apiRouter);
 // 404
 app.use((req, res) => {
   res.status(404).render('error', {
-    title: 'Không tìm thấy trang',
+    title: req.t('title.notFound'),
     code: 404,
-    message: 'Trang bạn tìm không tồn tại hoặc sản phẩm đã bị xóa.',
+    message: req.t('err.404'),
   });
 });
 
@@ -162,10 +194,11 @@ app.use((req, res) => {
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
   console.error('[ERROR]', err);
+  const t = typeof req.t === 'function' ? req.t : (k) => k;
   res.status(500).render('error', {
-    title: 'Lỗi máy chủ',
+    title: t('title.serverError'),
     code: 500,
-    message: 'Đã có lỗi xảy ra. Vui lòng thử lại sau.',
+    message: t('err.500'),
   });
 });
 

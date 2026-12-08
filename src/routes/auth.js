@@ -12,8 +12,8 @@ const loginLimiter = rateLimit({
   legacyHeaders: false,
   handler(req, res) {
     res.status(429).render('auth/login', {
-      title: 'Đăng nhập',
-      error: 'Bạn đã thử đăng nhập quá nhiều lần. Vui lòng đợi vài phút rồi thử lại.',
+      title: req.t('title.login'),
+      error: req.t('err.rateLimitedLogin'),
       username: req.body?.username || '',
       nextUrl: req.body?.next || '/',
     });
@@ -29,9 +29,9 @@ function safeRedirectPath(raw) {
 router.get('/login', (req, res) => {
   if (req.session && req.session.user) return res.redirect('/');
   res.render('auth/login', {
-    title: 'Đăng nhập',
+    title: req.t('title.login'),
     nextUrl: safeRedirectPath(req.query.next),
-    flash: req.query.msg === 'logged_out' ? 'Đã đăng xuất khỏi hệ thống.' : null,
+    flash: req.query.msg === 'logged_out' ? req.t('msg.loggedOut') : null,
   });
 });
 
@@ -42,8 +42,8 @@ router.post('/login', loginLimiter, verifyCsrf, async (req, res, next) => {
 
   if (!username || !password) {
     return res.status(400).render('auth/login', {
-      title: 'Đăng nhập',
-      error: 'Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.',
+      title: req.t('title.login'),
+      error: req.t('err.loginRequired'),
       username,
       nextUrl,
     });
@@ -57,8 +57,8 @@ router.post('/login', loginLimiter, verifyCsrf, async (req, res, next) => {
     const user = rows[0];
     if (!user || !user.is_active || !verifyPassword(password, user.password_hash)) {
       return res.status(401).render('auth/login', {
-        title: 'Đăng nhập',
-        error: 'Tên đăng nhập hoặc mật khẩu không đúng (hoặc tài khoản đã bị khóa).',
+        title: req.t('title.login'),
+        error: req.t('err.loginFailed'),
         username,
         nextUrl,
       });
@@ -97,17 +97,17 @@ router.get('/admin/users', requireAdmin, async (req, res, next) => {
       'SELECT id, username, full_name, role, is_active, created_at FROM users ORDER BY id ASC'
     );
     const messages = {
-      created: 'Đã tạo tài khoản mới.',
-      toggled: 'Đã cập nhật trạng thái tài khoản.',
+      created: req.t('msg.userCreated'),
+      toggled: req.t('msg.userToggled'),
     };
     res.render('admin/users', {
-      title: 'Quản lý nhân viên',
+      title: req.t('title.users'),
       users: rows.map((u) => ({
         ...u,
         isSelf: u.id === req.session.user.id,
       })),
       flash: messages[req.query.msg] || null,
-      error: req.query.err === 'self' ? 'Không thể tự khóa tài khoản đang đăng nhập.' : null,
+      error: req.query.err === 'self' ? req.t('msg.cannotToggleSelf') : null,
     });
   } catch (err) {
     next(err);
@@ -122,10 +122,10 @@ router.post('/admin/users', requireAdmin, verifyCsrf, async (req, res, next) => 
 
   const errors = [];
   if (!/^[a-z0-9_.-]{3,30}$/.test(username)) {
-    errors.push('Tên đăng nhập gồm 3–30 ký tự chữ thường, số hoặc _ . -');
+    errors.push(req.t('err.userUsername'));
   }
-  if (!fullName || fullName.length > 100) errors.push('Họ tên không được để trống (tối đa 100 ký tự).');
-  if (password.length < 6) errors.push('Mật khẩu phải có ít nhất 6 ký tự.');
+  if (!fullName || fullName.length > 100) errors.push(req.t('err.userFullName'));
+  if (password.length < 6) errors.push(req.t('err.userPassword'));
 
   try {
     if (errors.length) {
@@ -133,7 +133,7 @@ router.post('/admin/users', requireAdmin, verifyCsrf, async (req, res, next) => 
         'SELECT id, username, full_name, role, is_active, created_at FROM users ORDER BY id ASC'
       );
       return res.status(400).render('admin/users', {
-        title: 'Quản lý nhân viên',
+        title: req.t('title.users'),
         users: rows.map((u) => ({ ...u, isSelf: u.id === req.session.user.id })),
         errors,
         form: { username, full_name: fullName, role },
@@ -151,9 +151,9 @@ router.post('/admin/users', requireAdmin, verifyCsrf, async (req, res, next) => 
         'SELECT id, username, full_name, role, is_active, created_at FROM users ORDER BY id ASC'
       );
       return res.status(400).render('admin/users', {
-        title: 'Quản lý nhân viên',
+        title: req.t('title.users'),
         users: rows.map((u) => ({ ...u, isSelf: u.id === req.session.user.id })),
-        errors: ['Tên đăng nhập đã tồn tại.'],
+        errors: [req.t('err.userDuplicate')],
         form: { username, full_name: fullName, role },
       });
     }

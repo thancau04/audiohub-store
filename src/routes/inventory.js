@@ -25,11 +25,11 @@ router.get('/', requireAuth, async (req, res, next) => {
   try {
     const data = await loadInventoryPageData();
     const messages = {
-      in: 'Đã ghi nhận phiếu nhập kho.',
-      out: 'Đã ghi nhận phiếu xuất kho.',
+      in: req.t('msg.invIn'),
+      out: req.t('msg.invOut'),
     };
     res.render('inventory/index', {
-      title: 'Nhập / Xuất kho',
+      title: req.t('title.inventory'),
       ...data,
       flash: messages[req.query.msg] || null,
     });
@@ -45,14 +45,14 @@ router.post('/adjust', requireAuth, verifyCsrf, async (req, res, next) => {
   const note = (req.body.note || '').toString().trim().slice(0, 255);
 
   const errors = [];
-  if (!productId) errors.push('Vui lòng chọn sản phẩm.');
-  if (!type) errors.push('Loại phiếu phải là Nhập kho hoặc Xuất kho.');
-  if (quantity <= 0) errors.push('Số lượng phải là số nguyên dương.');
+  if (!productId) errors.push(req.t('val.invSelectProduct'));
+  if (!type) errors.push(req.t('val.invTypeInvalid'));
+  if (quantity <= 0) errors.push(req.t('val.invQtyPositive'));
 
   if (errors.length) {
     const data = await loadInventoryPageData().catch(() => ({ products: [], movements: [] }));
     return res.status(400).render('inventory/index', {
-      title: 'Nhập / Xuất kho',
+      title: req.t('title.inventory'),
       ...data,
       errors,
       form: { product_id: productId, type: type || 'IN', quantity: req.body.quantity, note },
@@ -70,9 +70,9 @@ router.post('/adjust', requireAuth, verifyCsrf, async (req, res, next) => {
       await client.query('ROLLBACK');
       const data = await loadInventoryPageData();
       return res.status(404).render('inventory/index', {
-        title: 'Nhập / Xuất kho',
+        title: req.t('title.inventory'),
         ...data,
-        errors: ['Sản phẩm không tồn tại.'],
+        errors: [req.t('val.invNotFound')],
       });
     }
 
@@ -81,9 +81,15 @@ router.post('/adjust', requireAuth, verifyCsrf, async (req, res, next) => {
       await client.query('ROLLBACK');
       const data = await loadInventoryPageData();
       return res.status(400).render('inventory/index', {
-        title: 'Nhập / Xuất kho',
+        title: req.t('title.inventory'),
         ...data,
-        errors: [`"${prodRes.rows[0].name}" chỉ còn ${currentStock} sản phẩm trong kho, không đủ để xuất ${quantity}.`],
+        errors: [
+          req.t('val.invInsufficient', {
+            name: prodRes.rows[0].name,
+            stock: currentStock,
+            qty: quantity,
+          }),
+        ],
         form: { product_id: productId, type, quantity, note },
       });
     }

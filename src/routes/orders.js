@@ -47,7 +47,7 @@ router.get('/', requireAuth, async (req, res, next) => {
       LIMIT 50
     `);
     res.render('orders/list', {
-      title: 'Đơn hàng',
+      title: req.t('title.orders'),
       orders: rows.map((o) => ({ ...o, isCancelled: o.status === 'CANCELLED' })),
     });
   } catch (err) {
@@ -61,7 +61,7 @@ router.get('/new', requireAuth, async (req, res, next) => {
       'SELECT id, sku, name, price, stock FROM products WHERE stock > 0 ORDER BY name ASC'
     );
     res.render('orders/new', {
-      title: 'Tạo đơn hàng',
+      title: req.t('title.orderNew'),
       products: rows,
     });
   } catch (err) {
@@ -76,15 +76,15 @@ router.post('/', requireAuth, verifyCsrf, async (req, res, next) => {
   const { items, invalid } = parseOrderItems(req.body);
 
   const errors = [];
-  if (!customerName || customerName.length > 120) errors.push('Tên khách hàng không được để trống (tối đa 120 ký tự).');
-  if (invalid || !items.length) errors.push('Vui lòng chọn ít nhất 1 sản phẩm với số lượng hợp lệ (> 0).');
+  if (!customerName || customerName.length > 120) errors.push(req.t('val.orderCustomerRequired'));
+  if (invalid || !items.length) errors.push(req.t('val.orderItemsRequired'));
 
   const renderWithError = async (status, errs) => {
     const { rows } = await db.query(
       'SELECT id, sku, name, price, stock FROM products WHERE stock > 0 ORDER BY name ASC'
     );
     return res.status(status).render('orders/new', {
-      title: 'Tạo đơn hàng',
+      title: req.t('title.orderNew'),
       products: rows,
       errors: errs,
       form: { customer_name: customerName, customer_phone: customerPhone, note },
@@ -105,13 +105,17 @@ router.post('/', requireAuth, verifyCsrf, async (req, res, next) => {
       );
       if (!pRes.rows.length) {
         await client.query('ROLLBACK');
-        return renderWithError(400, ['Có sản phẩm không tồn tại trong hệ thống.']);
+        return renderWithError(400, [req.t('val.orderProductMissing')]);
       }
       const prod = pRes.rows[0];
       if (prod.stock < item.quantity) {
         await client.query('ROLLBACK');
         return renderWithError(400, [
-          `"${prod.name}" chỉ còn ${prod.stock} chiếc, không đủ số lượng ${item.quantity}.`,
+          req.t('val.orderInsufficient', {
+            name: prod.name,
+            stock: prod.stock,
+            qty: item.quantity,
+          }),
         ]);
       }
       lockedProducts.push({ ...prod, quantity: item.quantity });
@@ -182,12 +186,12 @@ router.get('/:id', requireAuth, async (req, res, next) => {
     if (!orderRes.rows.length) return next();
 
     const messages = {
-      created: 'Đã tạo đơn hàng và trừ tồn kho thành công.',
-      cancelled: 'Đã hủy đơn hàng và hoàn trả tồn kho.',
+      created: req.t('msg.orderCreated'),
+      cancelled: req.t('msg.orderCancelled'),
     };
     const order = orderRes.rows[0];
     res.render('orders/detail', {
-      title: `Đơn ${order.order_code}`,
+      title: req.t('title.orderDetail', { code: order.order_code }),
       order: { ...order, isCancelled: order.status === 'CANCELLED' },
       items: itemsRes.rows,
       flash: messages[req.query.msg] || null,
