@@ -15,7 +15,8 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
-          if [ -z "$DATABASE_URL" ]; then
+          CLEAN_DB_URL="$(printf '%s' "$DATABASE_URL" | tr -d '\r\n')"
+          if [ -z "$CLEAN_DB_URL" ]; then
             echo "::error::Chưa khai báo GitHub Secret DATABASE_URL."
             exit 1
           fi
@@ -26,7 +27,8 @@ jobs:
         run: |
           mkdir -p backups
           STAMP=$(date -u +%Y%m%d-%H%M%S)
-          docker run --rm -v "$PWD/backups:/backups" -e DATABASE_URL="$DATABASE_URL" postgres:18-alpine \
+          CLEAN_DB_URL="$(printf '%s' "$DATABASE_URL" | tr -d '\r\n')"
+          docker run --rm -v "$PWD/backups:/backups" -e DATABASE_URL="$CLEAN_DB_URL" postgres:18-alpine \
             sh -c 'pg_dump "$DATABASE_URL" --no-owner --no-acl -Fc -f "/backups/audiohub-'"$STAMP"'.dump" && pg_dump "$DATABASE_URL" --no-owner --no-acl | gzip > "/backups/audiohub-'"$STAMP"'.sql.gz"'
           ls -lh backups/
 
