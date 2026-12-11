@@ -84,6 +84,7 @@ test('Luồng HTTP, phân quyền, CSRF, transaction và CSV', async (t) => {
       assert.equal(data.status, 'ok');
       assert.equal(data.database, 'connected');
       assert.equal(health.headers.get('x-content-type-options'), 'nosniff');
+      assert.equal(health.headers.get('set-cookie'), null, '/health không được tạo session cookie');
 
       const notFound = await client.request('/duong-dan-khong-ton-tai');
       assert.equal(notFound.status, 404);

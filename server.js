@@ -81,27 +81,36 @@ if (!sessionSecret) {
   }
 }
 
-app.use(
-  session({
-    name: 'audiohub.sid',
-    store: new PgSession({
-      pool: db.pool,
-      tableName: 'user_sessions',
-      createTableIfMissing: true,
-    }),
-    secret: sessionSecret,
-    resave: false,
-    saveUninitialized: false,
-    cookie: {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    },
-  })
-);
+const isStatelessEndpoint = (req) =>
+  req.path === '/health' || req.path.startsWith('/api/');
 
-app.use(attachLocals);
+const sessionMiddleware = session({
+  name: 'audiohub.sid',
+  store: new PgSession({
+    pool: db.pool,
+    tableName: 'user_sessions',
+    createTableIfMissing: true,
+  }),
+  secret: sessionSecret,
+  resave: false,
+  saveUninitialized: false,
+  cookie: {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+  },
+});
+
+app.use((req, res, next) => {
+  if (isStatelessEndpoint(req)) return next();
+  return sessionMiddleware(req, res, next);
+});
+
+app.use((req, res, next) => {
+  if (isStatelessEndpoint(req)) return next();
+  return attachLocals(req, res, next);
+});
 
 // Đánh dấu mục menu đang mở
 app.use((req, res, next) => {
