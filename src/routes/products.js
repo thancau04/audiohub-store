@@ -392,7 +392,8 @@ router.post('/:id/delete', requireAdmin, verifyCsrf, async (req, res, next) => {
     if (!result.rowCount) return next();
     return res.redirect('/products?msg=deleted');
   } catch (err) {
-    if (err.code === '23503') {
+    // PostgreSQL ON DELETE RESTRICT raises 23001 (restrict_violation); NO ACTION raises 23503
+    if (err.code === '23503' || err.code === '23001') {
       return res.status(400).render('error', {
         title: req.t('title.cannotDeleteProduct'),
         code: 400,
