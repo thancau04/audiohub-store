@@ -23,12 +23,12 @@ function percentile(sorted, p) {
 }
 
 async function main() {
-  console.log(`Đang đo hiệu năng: ${baseUrl}`);
-  console.log(`Cấu hình: ${totalRequests} request, đồng thời ${concurrency} luồng\n`);
+  console.log(`Benchmarking: ${baseUrl}`);
+  console.log(`Config: ${totalRequests} requests, ${concurrency} concurrent workers\n`);
 
-  // 1. Đo request đầu tiên (Cold start / warm-up)
+  // 1. Measure first request (cold start / warm-up)
   const cold = await timedGet(`${baseUrl}/health`);
-  console.log(`[1] Request đầu tiên (/health): status=${cold.status}, thời gian=${cold.ms.toFixed(1)} ms`);
+  console.log(`[1] First request (/health): status=${cold.status}, time=${cold.ms.toFixed(1)} ms`);
 
   // 2. Đo tải nhẹ các trang chính
   const targets = ['/', '/products', '/api/products', '/health'];
@@ -61,17 +61,18 @@ async function main() {
   latencies.sort((a, b) => a - b);
   const avg = latencies.length ? latencies.reduce((s, v) => s + v, 0) / latencies.length : 0;
 
-  console.log('\n[2] Kết quả đo tải:');
-  console.log(`- Thành công / Lỗi : ${okCount} / ${errCount}`);
-  console.log(`- Tổng thời gian   : ${elapsedSec.toFixed(2)} s (${(totalRequests / elapsedSec).toFixed(1)} req/s)`);
-  console.log(`- Nhanh nhất (min) : ${(latencies[0] || 0).toFixed(1)} ms`);
-  console.log(`- Trung bình (avg) : ${avg.toFixed(1)} ms`);
-  console.log(`- P50 (trung vị)   : ${percentile(latencies, 0.5).toFixed(1)} ms`);
-  console.log(`- P95              : ${percentile(latencies, 0.95).toFixed(1)} ms`);
-  console.log(`- Chậm nhất (max)  : ${(latencies[latencies.length - 1] || 0).toFixed(1)} ms`);
+  console.log('\n[2] Load test results:');
+  console.log(`- Succeeded / Failed : ${okCount} / ${errCount}`);
+  console.log(`- Total duration     : ${elapsedSec.toFixed(2)} s (${(totalRequests / elapsedSec).toFixed(1)} req/s)`);
+  console.log(`- Min latency        : ${(latencies[0] || 0).toFixed(1)} ms`);
+  console.log(`- Avg latency        : ${avg.toFixed(1)} ms`);
+  console.log(`- P50 (median)       : ${percentile(latencies, 0.5).toFixed(1)} ms`);
+  console.log(`- P95                : ${percentile(latencies, 0.95).toFixed(1)} ms`);
+  console.log(`- Max latency        : ${(latencies[latencies.length - 1] || 0).toFixed(1)} ms`);
 }
 
 main().catch((err) => {
-  console.error('Lỗi benchmark:', err.message);
+  console.error('Benchmark error:', err.message);
   process.exit(1);
 });
+

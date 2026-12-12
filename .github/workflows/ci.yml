@@ -26,26 +26,31 @@ jobs:
           --health-retries 10
 
     steps:
-      - name: Checkout mã nguồn
+      - name: Checkout source code
         uses: actions/checkout@v4
 
-      - name: Cài đặt Node.js 20
+      - name: Set up Node.js 20
         uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
 
-      - name: Cài đặt phụ thuộc
+      - name: Install dependencies
         run: npm ci
 
-      - name: Kiểm tra cú pháp JavaScript
+      - name: Check JavaScript syntax
         run: |
           node --check server.js
           for f in db/*.js src/*.js src/routes/*.js scripts/*.js tests/*.js; do
             node --check "$f"
           done
 
-      - name: Khởi tạo DB kiểm thử và chạy test tích hợp
+      - name: Validate Docker Compose and build Dockerfile
+        run: |
+          docker compose config --quiet
+          docker build -t audiohub-store:ci .
+
+      - name: Initialize test DB and run tests
         env:
           DATABASE_URL: postgresql://audiohub:audiohub_ci_password@localhost:5432/audiohub_test
           DB_SSL: "false"
@@ -53,3 +58,16 @@ jobs:
         run: |
           npm run db:init
           npm test
+
+      - name: Verify pg_dump and scripts/restore-db.sh on a fresh database
+        run: |
+          mkdir -p /tmp/ci-backup
+          docker run --rm --network host -v /tmp/ci-backup:/backups -e PGPASSWORD=audiohub_ci_password postgres:18-alpine \
+            pg_dump "postgresql://audiohub:audiohub_ci_password@127.0.0.1:5432/audiohub_test" --no-owner --no-acl -Fc -f /backups/ci-test.dump
+          docker run --rm --network host -e PGPASSWORD=audiohub_ci_password postgres:18-alpine \
+            psql "postgresql://audiohub:audiohub_ci_password@127.0.0.1:5432/postgres" -c "DROP DATABASE IF EXISTS audiohub_restore_test;" -c "CREATE DATABASE audiohub_restore_test;"
+          chmod +x scripts/restore-db.sh
+          ./scripts/restore-db.sh /tmp/ci-backup/ci-test.dump "postgresql://audiohub:audiohub_ci_password@127.0.0.1:5432/audiohub_restore_test"
+          docker run --rm --network host -e PGPASSWORD=audiohub_ci_password postgres:18-alpine \
+            psql "postgresql://audiohub:audiohub_ci_password@127.0.0.1:5432/audiohub_restore_test" -c "SELECT 'categories' AS tbl, COUNT(*) FROM categories UNION ALL SELECT 'brands', COUNT(*) FROM brands UNION ALL SELECT 'products', COUNT(*) FROM products UNION ALL SELECT 'users', COUNT(*) FROM users UNION ALL SELECT 'stock_movements', COUNT(*) FROM stock_movements UNION ALL SELECT 'orders', COUNT(*) FROM orders UNION ALL SELECT 'order_items', COUNT(*) FROM order_items ORDER BY tbl;"
+

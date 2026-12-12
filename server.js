@@ -77,7 +77,7 @@ let sessionSecret = process.env.SESSION_SECRET;
 if (!sessionSecret) {
   sessionSecret = crypto.randomBytes(32).toString('hex');
   if (process.env.NODE_ENV === 'production') {
-    console.warn('[WARN] Thiếu SESSION_SECRET trên môi trường production – đang dùng khóa tạm thời.');
+    console.warn('[WARN] Missing SESSION_SECRET in production — using ephemeral key.');
   }
 }
 
@@ -216,15 +216,15 @@ async function start() {
     try {
       await initDatabase(db.pool);
     } catch (err) {
-      console.error('[DB] AUTO_DB_INIT thất bại:', err.message);
+      console.error('[DB] AUTO_DB_INIT failed:', err.message);
     }
   }
   const server = app.listen(PORT, '0.0.0.0', () => {
-    console.log(`AudioHub đang chạy ở cổng ${PORT} (SSL DB: ${db.useSSL ? 'bật' : 'tắt'})`);
+    console.log(`AudioHub listening on port ${PORT} (DB SSL: ${db.useSSL ? 'enabled' : 'disabled'})`);
   });
 
   const shutdown = () => {
-    console.log('Đang tắt server...');
+    console.log('Shutting down server...');
     server.close(() => db.pool.end().then(() => process.exit(0)));
   };
   process.on('SIGTERM', shutdown);

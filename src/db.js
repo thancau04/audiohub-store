@@ -4,7 +4,7 @@ const { Pool } = require('pg');
 const connectionString = process.env.DATABASE_URL;
 
 if (!connectionString) {
-  console.error('[DB] Thiếu biến môi trường DATABASE_URL. Hãy tạo file .env (xem .env.example) hoặc khai báo trong mục Environment của Render.');
+  console.error('[DB] Missing DATABASE_URL environment variable. Create a .env file or configure Render Environment.');
   process.exit(1);
 }
 
@@ -39,7 +39,7 @@ const pool = new Pool({
 });
 
 pool.on('error', (err) => {
-  console.error('[DB] Lỗi kết nối không mong muốn trên pool:', err.message);
+  console.error('[DB] Unexpected PostgreSQL pool error:', err.message);
 });
 
 module.exports = {

@@ -19,28 +19,28 @@ async function initDatabase(pool, { reset = false } = {}) {
     await pool.query(
       'DROP TABLE IF EXISTS order_items, orders, stock_movements, user_sessions, users, products, brands, categories CASCADE;'
     );
-    console.log('[DB] Đã xóa các bảng cũ.');
+    console.log('[DB] Dropped existing tables.');
   }
 
   await pool.query(schema);
-  console.log('[DB] Đã tạo bảng (nếu chưa có).');
+  console.log('[DB] Tables verified/created.');
 
   await pool.query(seed);
   const { rows } = await pool.query('SELECT COUNT(*)::int AS n FROM products');
-  console.log(`[DB] Đã nạp dữ liệu mẫu. Hiện có ${rows[0].n} sản phẩm.`);
+  console.log(`[DB] Seed data loaded. Current product count: ${rows[0].n}.`);
 }
 
 module.exports = { initDatabase };
 
-// Chạy trực tiếp: node db/init.js [--reset]
+// Run directly: node db/init.js [--reset]
 if (require.main === module) {
   const { pool, useSSL } = require('../src/db');
   const reset = process.argv.includes('--reset');
-  console.log(`[DB] Đang kết nối... (SSL: ${useSSL ? 'bật' : 'tắt'})`);
+  console.log(`[DB] Connecting... (SSL: ${useSSL ? 'enabled' : 'disabled'})`);
   initDatabase(pool, { reset })
     .then(() => pool.end())
     .catch(async (err) => {
-      console.error('[DB] Khởi tạo thất bại:', err.message);
+      console.error('[DB] Initialization failed:', err.message);
       await pool.end().catch(() => {});
       process.exit(1);
     });

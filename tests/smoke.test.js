@@ -42,7 +42,7 @@ function createClient(baseUrl) {
   async function login(username, password) {
     const page = await request('/login');
     const csrf = extractCsrf(page.text);
-    assert.ok(csrf, 'Trang login phải có CSRF token');
+    assert.ok(csrf, 'Login page must contain CSRF token');
     return request('/login', {
       method: 'POST',
       form: { _csrf: csrf, username, password, next: '/' },
@@ -52,7 +52,7 @@ function createClient(baseUrl) {
   return { request, extractCsrf, login, resetCookies: () => cookies.clear() };
 }
 
-test('Helpers và scrypt password hoạt động chính xác', () => {
+test('Helpers and scrypt password hashing work correctly', () => {
   assert.match(helpers.formatPrice(7490000), /7\.490\.000/);
   assert.equal(helpers.isLowStock(5), true);
   assert.equal(helpers.isLowStock(6), false);
@@ -63,7 +63,7 @@ test('Helpers và scrypt password hoạt động chính xác', () => {
   assert.equal(verifyPassword('SaiMatKhau', hash), false);
 });
 
-test('Luồng HTTP, phân quyền, CSRF, transaction và CSV', async (t) => {
+test('HTTP flows, RBAC, CSRF, transactions, and CSV export', async (t) => {
   const server = http.createServer(app);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const { port } = server.address();
@@ -74,23 +74,23 @@ test('Luồng HTTP, phân quyền, CSRF, transaction và CSV', async (t) => {
   const createdProductIds = [];
 
   try {
-    await t.test('Trang công khai và Helmet headers', async () => {
+    await t.test('Public pages, Helmet headers, and stateless /health', async () => {
       for (const path of ['/', '/products', '/api/products', '/api/metrics', '/health', '/login']) {
         const res = await client.request(path);
-        assert.equal(res.status, 200, `${path} phải trả về 200`);
+        assert.equal(res.status, 200, `${path} must return HTTP 200`);
       }
       const health = await client.request('/health');
       const data = JSON.parse(health.text);
       assert.equal(data.status, 'ok');
       assert.equal(data.database, 'connected');
       assert.equal(health.headers.get('x-content-type-options'), 'nosniff');
-      assert.equal(health.headers.get('set-cookie'), null, '/health không được tạo session cookie');
+      assert.equal(health.headers.get('set-cookie'), null, '/health must not emit session cookies');
 
       const notFound = await client.request('/duong-dan-khong-ton-tai');
       assert.equal(notFound.status, 404);
     });
 
-    await t.test('Chuyển đổi ngôn ngữ EN / VI (i18n) và chống open redirect', async () => {
+    await t.test('Bilingual EN / VI switching (i18n) and open-redirect protection', async () => {
       client.resetCookies();
       const defaultHome = await client.request('/');
       assert.equal(defaultHome.status, 200);
@@ -119,10 +119,10 @@ test('Luồng HTTP, phân quyền, CSRF, transaction và CSV', async (t) => {
       assert.match(enHome.text, /Store Overview/);
     });
 
-    await t.test('Chưa đăng nhập bị chặn ở route quản lý và CSRF bị chặn khi thiếu token', async () => {
+    await t.test('Unauthenticated access blocked on admin routes and missing CSRF rejected', async () => {
       for (const path of ['/products/new', '/inventory', '/orders', '/reports', '/admin/users']) {
         const res = await client.request(path);
-        assert.equal(res.status, 302, `${path} phải redirect về /login`);
+        assert.equal(res.status, 302, `${path} must redirect to /login`);
         assert.match(res.headers.get('location') || '', /^\/login/);
       }
       const noCsrf = await client.request('/login', {
@@ -132,7 +132,7 @@ test('Luồng HTTP, phân quyền, CSRF, transaction và CSV', async (t) => {
       assert.equal(noCsrf.status, 403);
     });
 
-    await t.test('Vai trò staff: dùng được kho/đơn/báo cáo nhưng bị chặn quyền admin', async () => {
+    await t.test('Staff role: allowed inventory/orders/reports, blocked from admin actions', async () => {
       client.resetCookies();
       const loginRes = await client.login('staff', 'Staff@123');
       assert.equal(loginRes.status, 302);
@@ -149,7 +149,7 @@ test('Luồng HTTP, phân quyền, CSRF, transaction và CSV', async (t) => {
       assert.deepEqual(
         [...csvRes.raw.subarray(0, 3)],
         [0xef, 0xbb, 0xbf],
-        'CSV phải bắt đầu bằng UTF-8 BOM (EF BB BF)'
+        'CSV must start with UTF-8 BOM (EF BB BF)'
       );
       assert.match(csvRes.text, /Order Code/);
 
@@ -169,7 +169,7 @@ test('Luồng HTTP, phân quyền, CSRF, transaction và CSV', async (t) => {
       assert.equal(badDelete.status, 403);
     });
 
-    await t.test('Admin: tạo sản phẩm, nhập kho, tạo đơn, hủy đơn và rollback khi thiếu tồn', async () => {
+    await t.test('Admin role: product CRUD, inventory rollback/adjust, atomic order create and cancel', async () => {
       client.resetCookies();
       const loginRes = await client.login('admin', 'Admin@123');
       assert.equal(loginRes.status, 302);
@@ -211,7 +211,7 @@ test('Luồng HTTP, phân quyền, CSRF, transaction và CSV', async (t) => {
       });
       assert.equal(createRes.status, 302);
       const prodMatch = (createRes.headers.get('location') || '').match(/\/products\/(\d+)/);
-      assert.ok(prodMatch, 'Phải redirect tới trang chi tiết sản phẩm mới');
+      assert.ok(prodMatch, 'Must redirect to new product detail page');
       const prodId = Number(prodMatch[1]);
       createdProductIds.push(prodId);
       if (hasCloudinary) {
@@ -252,7 +252,7 @@ test('Luồng HTTP, phân quyền, CSRF, transaction và CSV', async (t) => {
       });
       assert.equal(orderOk.status, 302);
       const orderMatch = (orderOk.headers.get('location') || '').match(/\/orders\/(\d+)/);
-      assert.ok(orderMatch, 'Phải redirect tới chi tiết đơn hàng');
+      assert.ok(orderMatch, 'Must redirect to order detail page');
       const orderId = Number(orderMatch[1]);
       createdOrderIds.push(orderId);
       assert.equal((await db.query('SELECT stock FROM products WHERE id = $1', [prodId])).rows[0].stock, 6);
