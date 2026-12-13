@@ -1,0 +1,41 @@
+AudioHub Store — Verified Render Free Cold-Start Measurement Log
+================================================================
+Measured UTC   : 2026-12-13T12:46:58.031Z
+Measured GMT+7 : 2026-12-13 19:46:58 GMT+7
+Target URL     : https://audiohub-store.onrender.com (Render Singapore, Free Plan)
+Idle Condition : UptimeRobot monitor paused; last logged HTTP activity was 19:19:20 GMT+7
+                 (~27m 38s idle before probe, exceeding Render's 15-minute spin-down threshold).
+
+1. Cold-Start Request (#1 — Waking Spun-Down Container)
+-------------------------------------------------------
+- Endpoint          : GET /health
+- HTTP Status       : 200 OK
+- Measured Latency  : 13,498.1 ms (13.50 s)
+- Set-Cookie        : false (stateless endpoint)
+- Database          : connected
+- Container Uptime  : 5 s (metrics.uptimeSec = 5, confirming fresh Node.js boot)
+- Total Requests    : 2 (readiness probe + first external /health request)
+- Process Memory    : 87 MB RSS / 18 MB heapUsed
+- Internal Latency  : avg 54.38 ms, p95 106.11 ms, max 106.11 ms
+
+2. Immediately Subsequent Warm Requests (#2..#6 — Container Awake)
+------------------------------------------------------------------
+- Probe #2 (/health): HTTP 200 | 84.6 ms (totalRequests = 3)
+- Probe #3 (/health): HTTP 200 | 93.6 ms (totalRequests = 4)
+- Probe #4 (/health): HTTP 200 | 92.6 ms (totalRequests = 5)
+- Probe #5 (/health): HTTP 200 | 83.7 ms (totalRequests = 6)
+- Probe #6 (/health): HTTP 200 | 82.2 ms (totalRequests = 7)
+- Warm /health Avg  : 87.3 ms (~155x faster than the 13.50 s cold start)
+- Probe #7 (GET /)  : HTTP 200 | 855.1 ms (0.86 s, full SSR HTML storefront)
+
+3. Raw JSON Output Reference
+----------------------------
+{
+  "isVerifiedColdStart": true,
+  "startedUtc": "2026-12-13T12:46:58.031Z",
+  "coldStartMs": 13498.1,
+  "coldStartSec": 13.5,
+  "uptimeSec": 5,
+  "warmHealthMs": [84.6, 93.6, 92.6, 83.7, 82.2],
+  "warmHomeMs": 855.1
+}
