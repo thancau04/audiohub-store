@@ -1,0 +1,46 @@
+AudioHub Store — Live Database, Image Audit & Rate-Limit Verification Log
+===========================================================================
+Verified UTC : 2026-12-13T11:06:00Z (2026-12-13 18:06 GMT+7)
+Live Target  : https://audiohub-store.onrender.com (Render Singapore + PostgreSQL 18.7)
+
+1. Catalog Summary (PostgreSQL live query)
+------------------------------------------
+- products        : 84
+- brands          : 25
+- categories      : 8
+- total_units     : 1,129
+- low_stock_le5   : 24
+- min_stock       : 1
+- qa_products     : 0 (all temporary QA records cleaned up)
+
+2. Orders & Revenue Summary (PostgreSQL live query, Asia/Ho_Chi_Minh)
+---------------------------------------------------------------------
+- total_orders      : 10 (DH-202611-001, DH-202612-001 .. DH-202612-009)
+- completed_orders  : 9
+- cancelled_orders  : 1 (DH-202612-006)
+- total_order_items : 20 (19 completed items, 1 cancelled item)
+- lifetime_revenue  : 88,000,000 VND
+- revenue_7d_now    : 55,510,000 VND
+- qa_orders         : 0 (five temporary FOR UPDATE stress-test orders removed)
+
+3. Stock Movements Reconciliation (26 total = 8 IN + 18 OUT)
+------------------------------------------------------------
+- id 1..3             : 3 IN   (initial seed stock-in movements)
+- id 13..16           : 4 IN   (manual restock movements)
+- id 17..27, 29..35   : 18 OUT (order deductions across DH-202612-001 .. DH-202612-009)
+- id 28               : 1 IN   (automatic restock upon cancellation of DH-202612-006)
+- Total movements     : 26 (baseline seed order DH-202611-001 has 2 items without legacy OUT rows)
+
+4. External Catalog Image Check (66 scraped tainghe.com.vn URLs)
+----------------------------------------------------------------
+- totalChecked : 66
+- passedCount  : 66 (all HTTP 200 OK, Content-Type: image/*)
+- failedCount  : 0
+- avgMs        : 114 ms
+
+5. Sequential /api/products RateLimit-Remaining Probe (3 calls)
+---------------------------------------------------------------
+- Request 1: HTTP 200, RateLimit-Limit=300, RateLimit-Remaining=174, RateLimit-Reset=35
+- Request 2: HTTP 200, RateLimit-Limit=300, RateLimit-Remaining=193, RateLimit-Reset=35
+- Request 3: HTTP 200, RateLimit-Limit=300, RateLimit-Remaining=197, RateLimit-Reset=35
+- Note: No HTTP 429 occurred during the 330-request burst; RateLimit-Remaining varied across sequential probes.

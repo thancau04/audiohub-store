@@ -1,0 +1,157 @@
+{
+  "checks": [
+    {
+      "name": "GET /",
+      "pass": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "Helmet security headers",
+      "pass": true,
+      "detail": "csp=true nosniff=nosniff xfo=SAMEORIGIN"
+    },
+    {
+      "name": "GET /products",
+      "pass": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "GET /products?q=sony",
+      "pass": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "GET /products?page=11",
+      "pass": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "GET /products/1",
+      "pass": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "GET /login",
+      "pass": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "Stateless GET /health",
+      "pass": true,
+      "detail": "status=200, setCookie=false"
+    },
+    {
+      "name": "Stateless GET /api/metrics",
+      "pass": true,
+      "detail": "status=200, setCookie=false"
+    },
+    {
+      "name": "Stateless GET /api/products",
+      "pass": true,
+      "detail": "status=200, setCookie=false"
+    },
+    {
+      "name": "GET unknown route -> 404",
+      "pass": true,
+      "detail": "status=404"
+    },
+    {
+      "name": "Bilingual EN/VI + open-redirect block",
+      "pass": true,
+      "detail": "viLoc=/products, evilLoc=/"
+    },
+    {
+      "name": "Unauth /products/new -> 302 /login",
+      "pass": true,
+      "detail": "status=302, loc=/login?next=%2Fproducts%2Fnew"
+    },
+    {
+      "name": "Unauth /inventory -> 302 /login",
+      "pass": true,
+      "detail": "status=302, loc=/login?next=%2Finventory"
+    },
+    {
+      "name": "Unauth /orders -> 302 /login",
+      "pass": true,
+      "detail": "status=302, loc=/login?next=%2Forders"
+    },
+    {
+      "name": "Unauth /reports -> 302 /login",
+      "pass": true,
+      "detail": "status=302, loc=/login?next=%2Freports"
+    },
+    {
+      "name": "Unauth /admin/users -> 302 /login",
+      "pass": true,
+      "detail": "status=302, loc=/login?next=%2Fadmin%2Fusers"
+    },
+    {
+      "name": "POST /login missing CSRF -> 403",
+      "pass": true,
+      "detail": "status=403"
+    },
+    {
+      "name": "Staff allowed Inventory/Orders/Reports/CSV + BOM",
+      "pass": true,
+      "detail": "statuses=200/200/200/200, bom=true"
+    },
+    {
+      "name": "Staff blocked (403) on admin routes",
+      "pass": true,
+      "detail": "adminUsers=403, delProd=403, cancelOrd=403"
+    },
+    {
+      "name": "Admin live /reports shows seeded revenue (88,000,000)",
+      "pass": true,
+      "detail": "status=200"
+    },
+    {
+      "name": "Delete ordered product (#5) handled cleanly (400 FK 23503, not 500)",
+      "pass": true,
+      "detail": "status=400"
+    },
+    {
+      "name": "Upload invalid MIME (.txt) rejected cleanly (400, not 500)",
+      "pass": true,
+      "detail": "status=400"
+    },
+    {
+      "name": "Upload oversized file (5.5 MB > 5 MB) rejected cleanly (400, not 500)",
+      "pass": true,
+      "detail": "status=400"
+    },
+    {
+      "name": "Inventory OUT exceeding stock -> 400 & stock unchanged",
+      "pass": true,
+      "detail": "status=400, stockBefore=28, stockAfter=28"
+    },
+    {
+      "name": "Concurrency FOR UPDATE (10 parallel orders vs stock=5)",
+      "pass": true,
+      "detail": "{\"initialStock\":5,\"concurrentOrdersFired\":10,\"succeeded302\":5,\"rejected400\":5,\"serverErr500\":0,\"finalDbStock\":0,\"dbOrderItems\":5,\"dbStockMovements\":5,\"statuses\":[302,302,302,302,302,400,400,400,400,400]}"
+    }
+  ],
+  "bugs": [],
+  "concurrency": {
+    "initialStock": 5,
+    "concurrentOrdersFired": 10,
+    "succeeded302": 5,
+    "rejected400": 5,
+    "serverErr500": 0,
+    "finalDbStock": 0,
+    "dbOrderItems": 5,
+    "dbStockMovements": 5,
+    "statuses": [
+      302,
+      302,
+      302,
+      302,
+      302,
+      400,
+      400,
+      400,
+      400,
+      400
+    ]
+  }
+}

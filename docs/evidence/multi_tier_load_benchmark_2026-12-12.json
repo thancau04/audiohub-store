@@ -1,0 +1,175 @@
+{
+  "target": "https://audiohub-store.onrender.com",
+  "timestampUtc": "2026-12-12T18:20:31.063Z",
+  "baselineMetrics": {
+    "uptimeSec": 55,
+    "totalRequests": 67,
+    "recentSampleSize": 67,
+    "latencyMs": {
+      "avg": 51.21,
+      "p95": 277.19,
+      "max": 798.77
+    },
+    "memoryMb": {
+      "rss": 107,
+      "heapUsed": 20
+    }
+  },
+  "tiers": [
+    {
+      "label": "Tier 1 (Light)",
+      "totalRequests": 50,
+      "concurrency": 5,
+      "c2xx": 50,
+      "c429": 0,
+      "c5xx": 0,
+      "other": 0,
+      "durationSec": 1.72,
+      "throughputReqPerSec": 29,
+      "latencyMs": {
+        "min": 76.3,
+        "avg": 165.1,
+        "p50": 134.7,
+        "p95": 306.8,
+        "p99": 422,
+        "max": 422
+      },
+      "postMetrics": {
+        "uptimeSec": 57,
+        "totalRequests": 118,
+        "recentSampleSize": 118,
+        "latencyMs": {
+          "avg": 61.9,
+          "p95": 263.1,
+          "max": 798.77
+        },
+        "memoryMb": {
+          "rss": 111,
+          "heapUsed": 21
+        }
+      }
+    },
+    {
+      "label": "Tier 2 (Medium)",
+      "totalRequests": 100,
+      "concurrency": 10,
+      "c2xx": 100,
+      "c429": 0,
+      "c5xx": 0,
+      "other": 0,
+      "durationSec": 1.63,
+      "throughputReqPerSec": 61.3,
+      "latencyMs": {
+        "min": 75.5,
+        "avg": 159.9,
+        "p50": 168.7,
+        "p95": 295,
+        "p99": 343.3,
+        "max": 343.3
+      },
+      "postMetrics": {
+        "uptimeSec": 58,
+        "totalRequests": 219,
+        "recentSampleSize": 200,
+        "latencyMs": {
+          "avg": 56.96,
+          "p95": 206.51,
+          "max": 494.02
+        },
+        "memoryMb": {
+          "rss": 121,
+          "heapUsed": 23
+        }
+      }
+    },
+    {
+      "label": "Tier 3 (Heavy)",
+      "totalRequests": 200,
+      "concurrency": 20,
+      "c2xx": 200,
+      "c429": 0,
+      "c5xx": 0,
+      "other": 0,
+      "durationSec": 3.21,
+      "throughputReqPerSec": 62.3,
+      "latencyMs": {
+        "min": 96.3,
+        "avg": 312.4,
+        "p50": 294.6,
+        "p95": 618.1,
+        "p99": 711.1,
+        "max": 796.2
+      },
+      "postMetrics": {
+        "uptimeSec": 124,
+        "totalRequests": 435,
+        "recentSampleSize": 200,
+        "latencyMs": {
+          "avg": 180.21,
+          "p95": 405.32,
+          "max": 694.18
+        },
+        "memoryMb": {
+          "rss": 123,
+          "heapUsed": 23
+        }
+      }
+    }
+  ],
+  "rateLimitBurst": {
+    "label": "Tier 4 (Rate-Limit 330 Burst)",
+    "totalRequests": 330,
+    "concurrency": 20,
+    "c2xx": 330,
+    "c429": 0,
+    "c5xx": 0,
+    "other": 0,
+    "durationSec": 3.81,
+    "throughputReqPerSec": 86.7,
+    "latencyMs": {
+      "min": 95,
+      "avg": 220.3,
+      "p50": 199.2,
+      "p95": 405.3,
+      "p99": 593.8,
+      "max": 606.7
+    },
+    "postMetrics": {
+      "uptimeSec": 190,
+      "totalRequests": 782,
+      "recentSampleSize": 200,
+      "latencyMs": {
+        "avg": 86.18,
+        "p95": 193.75,
+        "max": 387.69
+      },
+      "memoryMb": {
+        "rss": 124,
+        "heapUsed": 20
+      }
+    },
+    "healthProbesDuring429Window": [
+      {
+        "status": 200,
+        "ms": 78.6
+      },
+      {
+        "status": 200,
+        "ms": 88.2
+      },
+      {
+        "status": 200,
+        "ms": 80.8
+      },
+      {
+        "status": 200,
+        "ms": 81.4
+      },
+      {
+        "status": 200,
+        "ms": 82.3
+      }
+    ],
+    "apiProductsImmediateAfterHealthStatus": 200
+  }
+}
