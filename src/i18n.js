@@ -63,7 +63,7 @@ const DICTS = {
     // Layout & Navigation
     'nav.overview': 'Overview',
     'nav.products': 'Products',
-    'nav.guide': 'Deploy Guide',
+    'nav.guide': 'Guide',
     'nav.inventory': 'Inventory',
     'nav.orders': 'Orders',
     'nav.reports': 'Reports',
@@ -384,7 +384,7 @@ const DICTS = {
   vi: {
     'nav.overview': 'Tổng quan',
     'nav.products': 'Sản phẩm',
-    'nav.guide': 'Hướng dẫn Deploy',
+    'nav.guide': 'Hướng dẫn',
     'nav.inventory': 'Kho',
     'nav.orders': 'Đơn hàng',
     'nav.reports': 'Báo cáo',

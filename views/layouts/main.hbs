@@ -19,7 +19,7 @@
         <span class="brand-mark">{{> icon name="headphones"}}</span>
         <span>Audio<span class="brand-accent">Hub</span></span>
       </a>
-      <nav class="nav">
+      <nav class="nav" aria-label="Primary">
         <a class="nav-link {{#if (eq navActive "home")}}is-active{{/if}}" href="/">{{> icon name="dashboard"}} {{t "nav.overview"}}</a>
         <a class="nav-link {{#if (eq navActive "products")}}is-active{{/if}}" href="/products">{{> icon name="package"}} {{t "nav.products"}}</a>
         <a class="nav-link {{#if (eq navActive "guide")}}is-active{{/if}}" href="/guide">{{> icon name="book-open"}} {{t "nav.guide"}}</a>
@@ -31,8 +31,9 @@
         <a class="nav-link nav-admin {{#if (eq navActive "admin")}}is-active{{/if}}" href="/admin/users">{{> icon name="users"}} {{t "nav.users"}}</a>
         {{/if}}
         {{/if}}
+      </nav>
 
-        <span class="nav-divider"></span>
+      <div class="topbar-actions">
         <div class="lang-switch" role="group" aria-label="Language">
           <a class="lang-btn {{#if isEn}}is-active{{/if}}" href="/lang/en?next={{urlEncode currentPath}}" title="{{t "lang.switchToEn"}}">EN</a>
           <a class="lang-btn {{#if isVi}}is-active{{/if}}" href="/lang/vi?next={{urlEncode currentPath}}" title="{{t "lang.switchToVi"}}">VI</a>
@@ -41,7 +42,7 @@
         {{#if currentUser}}
         <a class="btn btn-primary btn-sm" href="/products/new">{{> icon name="plus"}} {{t "nav.addShort"}}</a>
         <div class="user-menu">
-          <span class="user-pill" title="{{currentUser.username}}">
+          <span class="user-pill" title="{{tUser currentUser.full_name}} ({{currentUser.username}})">
             <span class="role-dot {{#if isAdmin}}is-admin{{/if}}"></span>
             <span class="user-name">{{tUser currentUser.full_name}}</span>
             <span class="role-tag">{{currentUser.role}}</span>
@@ -54,7 +55,7 @@
         {{else}}
         <a class="btn btn-primary btn-sm" href="/login">{{> icon name="log-in"}} {{t "nav.login"}}</a>
         {{/if}}
-      </nav>
+      </div>
     </div>
     <div class="mobile-nav container">
       <a class="{{#if (eq navActive "home")}}is-active{{/if}}" href="/">{{t "nav.overview"}}</a>

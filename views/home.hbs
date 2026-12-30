@@ -105,3 +105,64 @@
     </div>
   </section>
 </div>
+
+<section class="card card-flush mt owner-card">
+  <div class="card-head">
+    <h2 class="card-title">{{#if isVi}}Thông tin nhóm thực hiện{{else}}Project Team &amp; Ownership{{/if}}</h2>
+    <div class="owner-head-badges">
+      <span class="badge badge-ok">{{#if isVi}}Nhóm 5{{else}}Group 5{{/if}}</span>
+      <a class="btn btn-sm" href="/guide">{{> icon name="book-open"}} {{t "nav.guide"}}</a>
+    </div>
+  </div>
+  <div class="card-body">
+    <div class="owner-meta">
+      <div class="owner-meta-item">
+        <span class="owner-meta-label">{{#if isVi}}Nhóm{{else}}Group{{/if}}</span>
+        <span class="owner-meta-val">{{#if isVi}}Nhóm 5{{else}}Group 5{{/if}}</span>
+      </div>
+      <div class="owner-meta-item">
+        <span class="owner-meta-label">{{#if isVi}}Học phần{{else}}Course{{/if}}</span>
+        <span class="owner-meta-val">{{#if isVi}}Điện toán đám mây (Cloud Computing){{else}}Cloud Computing{{/if}}</span>
+      </div>
+      <div class="owner-meta-item">
+        <span class="owner-meta-label">{{#if isVi}}Giảng viên hướng dẫn{{else}}Lecturer{{/if}}</span>
+        <span class="owner-meta-val">{{#if isVi}}TS. Hoàng Hữu Đức{{else}}Ph.D. Hoang Huu Duc{{/if}}</span>
+      </div>
+      <div class="owner-meta-item">
+        <span class="owner-meta-label">{{#if isVi}}Đơn vị{{else}}University{{/if}}</span>
+        <span class="owner-meta-val">{{#if isVi}}ĐH CNTT &amp; TT Việt – Hàn (VKU){{else}}Vietnam-Korea University of ICT (VKU){{/if}}</span>
+      </div>
+    </div>
+
+    <div class="owner-members">
+      <div class="owner-member">
+        <div class="owner-member-top">
+          <span class="owner-member-name">{{#if isVi}}Đặng Thân Cầu{{else}}Dang Than Cau{{/if}}</span>
+          <span class="badge">23IT025</span>
+        </div>
+        <span class="owner-member-role">{{#if isVi}}Nhóm trưởng · Full-Stack &amp; Triển khai Cloud{{else}}Team Leader · Full-Stack &amp; Cloud Deployment{{/if}}</span>
+      </div>
+      <div class="owner-member">
+        <div class="owner-member-top">
+          <span class="owner-member-name">{{#if isVi}}Phạm Thảo Giang{{else}}Pham Thao Giang{{/if}}</span>
+          <span class="badge">23IT061</span>
+        </div>
+        <span class="owner-member-role">{{#if isVi}}Cơ sở Cloud &amp; Phân tích yêu cầu{{else}}Cloud Foundations &amp; Requirements{{/if}}</span>
+      </div>
+      <div class="owner-member">
+        <div class="owner-member-top">
+          <span class="owner-member-name">{{#if isVi}}Nguyễn Thị Ngọc Ánh{{else}}Nguyen Thi Ngoc Anh{{/if}}</span>
+          <span class="badge">23IT007</span>
+        </div>
+        <span class="owner-member-role">{{#if isVi}}Đánh giá, So sánh &amp; Kiểm thử QA{{else}}Evaluation, Comparison &amp; QA{{/if}}</span>
+      </div>
+      <div class="owner-member">
+        <div class="owner-member-top">
+          <span class="owner-member-name">{{#if isVi}}Nguyễn Đình Duy{{else}}Nguyen Dinh Duy{{/if}}</span>
+          <span class="badge">23IT037</span>
+        </div>
+        <span class="owner-member-role">{{#if isVi}}Kiến trúc &amp; Cấu hình hệ thống{{else}}Architecture &amp; Configuration{{/if}}</span>
+      </div>
+    </div>
+  </div>
+</section>
