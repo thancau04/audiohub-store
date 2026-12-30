@@ -9,6 +9,7 @@ const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 
 const db = require('./src/db');
+const cloudinary = require('./src/cloudinary');
 const helpers = require('./src/helpers');
 const {
   SUPPORTED_LANGS,
@@ -117,6 +118,7 @@ app.use((req, res, next) => {
   if (req.path === '/') res.locals.navActive = 'home';
   else if (req.path === '/products/new') res.locals.navActive = 'new';
   else if (req.path.startsWith('/products')) res.locals.navActive = 'products';
+  else if (req.path.startsWith('/guide')) res.locals.navActive = 'guide';
   else if (req.path.startsWith('/inventory')) res.locals.navActive = 'inventory';
   else if (req.path.startsWith('/orders')) res.locals.navActive = 'orders';
   else if (req.path.startsWith('/reports')) res.locals.navActive = 'reports';
@@ -181,6 +183,17 @@ app.get('/', async (req, res, next) => {
   } catch (err) {
     next(err);
   }
+});
+
+// Tài liệu hướng dẫn triển khai & kết nối PostgreSQL (công khai, không truy vấn DB)
+app.get('/guide', (req, res) => {
+  res.render('guide', {
+    title: req.t('title.guide'),
+    repoUrl: 'https://github.com/thancau04/audiohub-store',
+    liveUrl: 'https://audiohub-store.onrender.com',
+    dbSslEnabled: db.useSSL,
+    cloudinaryReady: cloudinary.isConfigured(),
+  });
 });
 
 app.use('/', authRouter);

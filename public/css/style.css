@@ -359,8 +359,54 @@ input[type="file"] { height: auto; padding: 7px 10px; font-size: 13px; }
 .error-card p { color: var(--muted); margin: 0 0 24px; }
 .error-card .btn { width: 100%; }
 
+/* ---------- Trang hướng dẫn triển khai (/guide) ---------- */
+.guide-toc {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 12px; margin-bottom: 20px; padding: 14px 18px;
+}
+.guide-toc-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.guide-pill {
+  display: inline-flex; align-items: center; padding: 5px 11px;
+  border-radius: 999px; background: var(--bg); border: 1px solid var(--line);
+  color: var(--text); font-size: 12px; font-weight: 500;
+}
+.guide-pill:hover { background: var(--primary-soft); border-color: var(--primary-soft-border); color: var(--primary); }
+.guide-section { margin-bottom: 20px; scroll-margin-top: 72px; }
+.guide-lead { margin: 0 0 14px; color: var(--text); max-width: 900px; }
+.guide-badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.guide-table-wrap { overflow-x: auto; }
+.guide-table-wrap .icon { width: 12px; height: 12px; vertical-align: -1px; margin-left: 2px; color: var(--muted); }
+.guide-steps { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.guide-step {
+  display: flex; gap: 12px; align-items: flex-start;
+  padding: 16px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line);
+}
+.guide-step-num {
+  width: 28px; height: 28px; border-radius: 999px; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--primary); color: #fff; font-weight: 700; font-size: 13px;
+}
+.guide-step h3 { margin: 0 0 6px; font-size: 14px; font-weight: 600; color: var(--ink); }
+.guide-step p { margin: 0; font-size: 13px; color: var(--text); }
+.guide-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
+.guide-ol { margin-bottom: 12px; }
+.guide-note { margin: 12px 0 0; }
+.code-block {
+  margin: 0; padding: 14px 16px; border-radius: 8px;
+  background: #0F172A; color: #E2E8F0;
+  font-family: var(--mono); font-size: 12px; line-height: 1.6;
+  overflow-x: auto; border: 1px solid #1E293B;
+}
+.code-block code {
+  background: transparent; color: inherit; padding: 0; border-radius: 0; font-size: inherit;
+}
+
 /* ---------- Chân trang ---------- */
 .footer { background: var(--surface); border-top: 1px solid var(--line); padding: 18px 0; color: var(--subtle); font-size: 12px; text-align: center; }
+.footer-inner { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 16px; }
+.footer-links { display: inline-flex; align-items: center; gap: 8px; }
+.footer-links a { color: var(--muted); font-weight: 500; }
+.footer-links a:hover { color: var(--primary); }
 
 /* ---------- Thanh cuộn nhẹ ---------- */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -384,7 +430,7 @@ input[type="file"] { height: auto; padding: 7px 10px; font-size: 13px; }
 @media (max-width: 760px) {
   .container { padding: 0 16px; }
   .stats { grid-template-columns: repeat(2, 1fr); }
-  .grid-2, .detail, .form-grid { grid-template-columns: 1fr; }
+  .grid-2, .detail, .form-grid, .guide-steps { grid-template-columns: 1fr; }
   .nav-link, .nav-divider { display: none; }
   .mobile-nav {
     display: flex; gap: 6px; overflow-x: auto; padding-top: 6px; padding-bottom: 8px;

@@ -75,10 +75,13 @@ test('HTTP flows, RBAC, CSRF, transactions, and CSV export', async (t) => {
 
   try {
     await t.test('Public pages, Helmet headers, and stateless /health', async () => {
-      for (const path of ['/', '/products', '/api/products', '/api/metrics', '/health', '/login']) {
+      for (const path of ['/', '/products', '/guide', '/api/products', '/api/metrics', '/health', '/login']) {
         const res = await client.request(path);
         assert.equal(res.status, 200, `${path} must return HTTP 200`);
       }
+      const guide = await client.request('/guide');
+      assert.match(guide.text, /https:\/\/github\.com\/thancau04\/audiohub-store/);
+
       const health = await client.request('/health');
       const data = JSON.parse(health.text);
       assert.equal(data.status, 'ok');

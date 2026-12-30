@@ -1,0 +1,415 @@
+<div class="page-head">
+  <div>
+    <h1>{{#if isVi}}Hướng dẫn triển khai &amp; kết nối PostgreSQL{{else}}Deployment &amp; PostgreSQL Connection Guide{{/if}}</h1>
+    <p class="page-sub">
+      {{#if isVi}}
+        Tài liệu kỹ thuật đầy đủ quy trình đóng gói, triển khai AudioHub Store lên Render Singapore, thiết lập kết nối PostgreSQL 18 SSL, CI/CD và sao lưu khôi phục dữ liệu.
+      {{else}}
+        End-to-end documentation covering AudioHub Store deployment on Render Singapore, PostgreSQL 18 SSL connection setup, CI/CD automation, and backup/restore workflows.
+      {{/if}}
+    </p>
+  </div>
+  <div class="head-actions">
+    <a class="btn btn-primary" href="{{repoUrl}}" target="_blank" rel="noopener noreferrer">
+      {{> icon name="external-link"}} {{#if isVi}}Mã nguồn GitHub{{else}}GitHub Repository{{/if}}
+    </a>
+    <a class="btn" href="/health" target="_blank" rel="noopener noreferrer">
+      {{> icon name="check-circle"}} Live /health
+    </a>
+    <a class="btn" href="/api/products" target="_blank" rel="noopener noreferrer">
+      JSON /api/products
+    </a>
+  </div>
+</div>
+
+<div class="card guide-toc">
+  <div class="guide-toc-links">
+    <a class="guide-pill" href="#architecture">{{#if isVi}}1. Kiến trúc &amp; Mã nguồn{{else}}1. Architecture &amp; Repo{{/if}}</a>
+    <a class="guide-pill" href="#render">{{#if isVi}}2. Triển khai Render{{else}}2. Render Deployment{{/if}}</a>
+    <a class="guide-pill" href="#postgresql">{{#if isVi}}3. PostgreSQL &amp; SSL{{else}}3. PostgreSQL &amp; SSL{{/if}}</a>
+    <a class="guide-pill" href="#env">{{#if isVi}}4. Biến môi trường{{else}}4. Environment Vars{{/if}}</a>
+    <a class="guide-pill" href="#cicd">{{#if isVi}}5. CI/CD &amp; Khôi phục{{else}}5. CI/CD &amp; Restore{{/if}}</a>
+    <a class="guide-pill" href="#local">{{#if isVi}}6. Chạy Local{{else}}6. Local Quick Start{{/if}}</a>
+  </div>
+  <div class="guide-badges">
+    {{#if dbSslEnabled}}
+      <span class="badge badge-ok">DB SSL: ON</span>
+    {{else}}
+      <span class="badge">DB SSL: OFF</span>
+    {{/if}}
+    {{#if cloudinaryReady}}
+      <span class="badge badge-ok">Cloudinary: {{#if isVi}}Đã kết nối{{else}}Connected{{/if}}</span>
+    {{else}}
+      <span class="badge badge-warn">Cloudinary: {{#if isVi}}Chưa cấu hình{{else}}Not configured{{/if}}</span>
+    {{/if}}
+  </div>
+</div>
+
+<section id="architecture" class="card card-flush guide-section">
+  <div class="card-head">
+    <h2 class="card-title">{{#if isVi}}1. Liên kết GitHub &amp; Kiến trúc đám mây{{else}}1. Repository &amp; Cloud Architecture{{/if}}</h2>
+    <a class="btn btn-sm" href="{{repoUrl}}" target="_blank" rel="noopener noreferrer">
+      thancau04/audiohub-store {{> icon name="external-link"}}
+    </a>
+  </div>
+  <div class="card-body">
+    <p class="guide-lead">
+      {{#if isVi}}
+        AudioHub Store được thiết kế theo mô hình không trạng thái (stateless): phiên đăng nhập lưu trong PostgreSQL (<code>user_sessions</code>) và hình ảnh sản phẩm đẩy thẳng từ RAM lên Cloudinary CDN, giúp ứng dụng không phụ thuộc vào ổ đĩa tạm của Render.
+      {{else}}
+        AudioHub Store runs statelessly: user sessions are persisted in PostgreSQL (<code>user_sessions</code>) and product images stream straight from RAM to Cloudinary CDN, removing any dependency on Render's ephemeral disk.
+      {{/if}}
+    </p>
+    <div class="guide-badges">
+      <span class="badge badge-ok">Node.js 20</span>
+      <span class="badge">Express 4.19</span>
+      <span class="badge">Handlebars</span>
+      <span class="badge badge-ok">PostgreSQL 18</span>
+      <span class="badge">Render Singapore</span>
+      <span class="badge">Cloudinary CDN</span>
+      <span class="badge">GitHub Actions</span>
+      <span class="badge">UptimeRobot</span>
+    </div>
+  </div>
+  <div class="guide-table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>{{#if isVi}}Tệp trong Repository{{else}}Repository File{{/if}}</th>
+          <th>{{#if isVi}}Vai trò kỹ thuật{{else}}Technical Responsibility{{/if}}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><a href="{{repoUrl}}/blob/main/server.js" target="_blank" rel="noopener noreferrer"><code>server.js</code> {{> icon name="external-link"}}</a></td>
+          <td>{{#if isVi}}Khởi tạo Express, Helmet CSP, giới hạn tốc độ request, session trên PostgreSQL (<code>connect-pg-simple</code>) và tách biệt <code>/health</code>, <code>/api/*</code> không tạo session.{{else}}Express bootstrap, Helmet CSP, rate limiting, PostgreSQL sessions (<code>connect-pg-simple</code>), and stateless bypass for <code>/health</code> &amp; <code>/api/*</code>.{{/if}}</td>
+        </tr>
+        <tr>
+          <td><a href="{{repoUrl}}/blob/main/src/db.js" target="_blank" rel="noopener noreferrer"><code>src/db.js</code> {{> icon name="external-link"}}</a></td>
+          <td>{{#if isVi}}Quản lý connection pool <code>pg.Pool</code> và hàm <code>shouldUseSSL()</code> tự động bật/tắt TLS theo hostname.{{else}}Configures <code>pg.Pool</code> and automatic TLS detection via <code>shouldUseSSL()</code>.{{/if}}</td>
+        </tr>
+        <tr>
+          <td>
+            <a href="{{repoUrl}}/blob/main/db/schema.sql" target="_blank" rel="noopener noreferrer"><code>db/schema.sql</code></a> &amp;
+            <a href="{{repoUrl}}/blob/main/db/seed.sql" target="_blank" rel="noopener noreferrer"><code>db/seed.sql</code> {{> icon name="external-link"}}</a>
+          </td>
+          <td>{{#if isVi}}Lược đồ quan hệ 8 bảng và dữ liệu khởi tạo idempotent (an toàn khi chạy lặp lại qua <code>AUTO_DB_INIT=true</code>).{{else}}8-table relational schema and idempotent seed script (safe for repeated runs with <code>AUTO_DB_INIT=true</code>).{{/if}}</td>
+        </tr>
+        <tr>
+          <td>
+            <a href="{{repoUrl}}/blob/main/render.yaml" target="_blank" rel="noopener noreferrer"><code>render.yaml</code></a> &amp;
+            <a href="{{repoUrl}}/blob/main/Dockerfile" target="_blank" rel="noopener noreferrer"><code>Dockerfile</code> {{> icon name="external-link"}}</a>
+          </td>
+          <td>{{#if isVi}}Bản thiết kế Render Blueprint (Singapore, Free tier) và Docker image Node.js 20 Alpine chạy quyền non-root.{{else}}Render Blueprint reference (Singapore, Free tier) and non-root Node.js 20 Alpine image.{{/if}}</td>
+        </tr>
+        <tr>
+          <td>
+            <a href="{{repoUrl}}/blob/main/.github/workflows/ci.yml" target="_blank" rel="noopener noreferrer"><code>.github/workflows/ci.yml</code></a> &amp;
+            <a href="{{repoUrl}}/blob/main/.github/workflows/backup-db.yml" target="_blank" rel="noopener noreferrer"><code>backup-db.yml</code> {{> icon name="external-link"}}</a>
+          </td>
+          <td>{{#if isVi}}CI tự động (kiểm tra cú pháp, Docker build, 7 bài test, diễn tập restore) và sao lưu <code>pg_dump</code> hằng ngày lúc 09:00 GMT+7.{{else}}Automated CI (syntax check, Docker build, 7 tests, restore drill) and daily <code>pg_dump</code> backup at 09:00 GMT+7.{{/if}}</td>
+        </tr>
+        <tr>
+          <td>
+            <a href="{{repoUrl}}/blob/main/scripts/restore-db.sh" target="_blank" rel="noopener noreferrer"><code>scripts/restore-db.sh</code></a> &amp;
+            <a href="{{repoUrl}}/blob/main/scripts/restore-db.ps1" target="_blank" rel="noopener noreferrer"><code>restore-db.ps1</code> {{> icon name="external-link"}}</a>
+          </td>
+          <td>{{#if isVi}}Script khôi phục nhanh cơ sở dữ liệu từ bản sao lưu <code>.dump</code> hoặc <code>.sql.gz</code>.{{else}}One-command PostgreSQL restore scripts supporting <code>.dump</code> and <code>.sql.gz</code> archives.{{/if}}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="render" class="card card-flush guide-section">
+  <div class="card-head">
+    <h2 class="card-title">{{#if isVi}}2. Quy trình triển khai 4 bước lên Render (Singapore){{else}}2. 4-Step Deployment on Render (Singapore){{/if}}</h2>
+  </div>
+  <div class="card-body">
+    <div class="guide-steps">
+      <div class="guide-step">
+        <span class="guide-step-num">1</span>
+        <div>
+          <h3>{{#if isVi}}Khởi tạo PostgreSQL 18{{else}}Provision PostgreSQL 18{{/if}}</h3>
+          <p>
+            {{#if isVi}}
+              Vào Render Dashboard &rarr; <strong>New + &rarr; PostgreSQL</strong>. Đặt tên <code>audiohub-db</code>, chọn vùng <strong>Singapore</strong> và gói <strong>Free</strong>. Khi trạng thái chuyển sang <em>Available</em>, sao chép cả <strong>Internal Database URL</strong> và <strong>External Database URL</strong>.
+            {{else}}
+              In Render Dashboard, choose <strong>New + &rarr; PostgreSQL</strong>. Name it <code>audiohub-db</code>, pick <strong>Singapore</strong> and the <strong>Free</strong> plan. Once <em>Available</em>, copy both the <strong>Internal Database URL</strong> and <strong>External Database URL</strong>.
+            {{/if}}
+          </p>
+        </div>
+      </div>
+      <div class="guide-step">
+        <span class="guide-step-num">2</span>
+        <div>
+          <h3>{{#if isVi}}Tạo Node Web Service từ GitHub{{else}}Create Node Web Service from GitHub{{/if}}</h3>
+          <p>
+            {{#if isVi}}
+              Chọn <strong>New + &rarr; Web Service</strong>, kết nối kho <code>thancau04/audiohub-store</code> (nhánh <code>main</code>), vùng <strong>Singapore</strong>, Build Command: <code>npm install</code>, Start Command: <code>npm start</code>, và đặt <strong>Health Check Path</strong> là <code>/health</code>.
+            {{else}}
+              Select <strong>New + &rarr; Web Service</strong>, link <code>thancau04/audiohub-store</code> (branch <code>main</code>), region <strong>Singapore</strong>, Build Command: <code>npm install</code>, Start Command: <code>npm start</code>, and set <strong>Health Check Path</strong> to <code>/health</code>.
+            {{/if}}
+          </p>
+        </div>
+      </div>
+      <div class="guide-step">
+        <span class="guide-step-num">3</span>
+        <div>
+          <h3>{{#if isVi}}Nạp biến môi trường bảo mật{{else}}Configure Environment Variables{{/if}}</h3>
+          <p>
+            {{#if isVi}}
+              Khai báo toàn bộ khóa bí mật trong mục <strong>Environment</strong> của Render (<code>DATABASE_URL</code> dùng <em>Internal URL</em>, <code>SESSION_SECRET</code>, và bộ khóa <code>CLOUDINARY_*</code>). Tuyệt đối không commit file <code>.env</code> lên Git.
+            {{else}}
+              Store all secrets in Render's <strong>Environment</strong> panel (<code>DATABASE_URL</code> using the <em>Internal URL</em>, <code>SESSION_SECRET</code>, and <code>CLOUDINARY_*</code> keys). Zero secrets are ever committed to Git.
+            {{/if}}
+          </p>
+        </div>
+      </div>
+      <div class="guide-step">
+        <span class="guide-step-num">4</span>
+        <div>
+          <h3>{{#if isVi}}Auto-Deploy HTTPS &amp; Kiểm tra /health{{else}}Auto-Deploy over HTTPS &amp; Verify /health{{/if}}</h3>
+          <p>
+            {{#if isVi}}
+              Mỗi lần push lên <code>main</code>, Render tự build và phát hành qua HTTPS quản lý sẵn (~31–41 giây). Mở <code>{{liveUrl}}/health</code> và xác nhận JSON trả về <code>"status": "ok"</code> cùng <code>"database": "connected"</code>.
+            {{else}}
+              Every push to <code>main</code> auto-deploys behind managed TLS (~31–41 seconds). Visit <code>{{liveUrl}}/health</code> and confirm the payload reports <code>"status": "ok"</code> and <code>"database": "connected"</code>.
+            {{/if}}
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="postgresql" class="card card-flush guide-section">
+  <div class="card-head">
+    <h2 class="card-title">{{#if isVi}}3. Hướng dẫn kết nối PostgreSQL &amp; cơ chế SSL (src/db.js){{else}}3. PostgreSQL Connection &amp; SSL Setup (src/db.js){{/if}}</h2>
+  </div>
+  <div class="guide-table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>{{#if isVi}}Kịch bản kết nối{{else}}Connection Scenario{{/if}}</th>
+          <th>{{#if isVi}}Loại URL sử dụng{{else}}URL Type{{/if}}</th>
+          <th>{{#if isVi}}Cơ chế SSL{{else}}SSL Behavior{{/if}}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>{{#if isVi}}Render Web Service &harr; Render PostgreSQL{{else}}Render Web Service &harr; Render PostgreSQL{{/if}}</td>
+          <td><strong>Internal Database URL</strong><br><span class="muted small"><code>dpg-xxxx-a</code> ({{#if isVi}}không có dấu chấm{{else}}no dots in hostname{{/if}})</span></td>
+          <td><span class="badge">{{#if isVi}}Tự động TẮT (mạng nội bộ){{else}}Auto OFF (private network){{/if}}</span></td>
+        </tr>
+        <tr>
+          <td>{{#if isVi}}VS Code PostgreSQL / pgAdmin / DBeaver / GitHub Backup{{else}}VS Code PostgreSQL / pgAdmin / DBeaver / GitHub Backup{{/if}}</td>
+          <td><strong>External Database URL</strong><br><span class="muted small"><code>dpg-xxxx-a.singapore-postgres.render.com</code></span></td>
+          <td><span class="badge badge-ok">{{#if isVi}}Bắt buộc TLS (<code>?sslmode=require</code>){{else}}Required TLS (<code>?sslmode=require</code>){{/if}}</span></td>
+        </tr>
+        <tr>
+          <td>{{#if isVi}}Môi trường phát triển Local / Docker Compose{{else}}Local Development / Docker Compose{{/if}}</td>
+          <td><strong>Localhost URL</strong><br><span class="muted small"><code>localhost</code> / <code>127.0.0.1</code></span></td>
+          <td><span class="badge"><code>DB_SSL=false</code></span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="card-body">
+    <div class="grid-2-equal">
+      <div>
+        <h3>{{#if isVi}}Logic tự động nhận diện SSL (<code>src/db.js</code>){{else}}Automatic SSL Detection (<code>src/db.js</code>){{/if}}</h3>
+        <pre class="code-block"><code>function shouldUseSSL(url) {
+  if (process.env.DB_SSL === 'true') return true;
+  if (process.env.DB_SSL === 'false') return false;
+  try {
+    const { hostname } = new URL(url);
+    const isLocal = ['localhost', '127.0.0.1', '::1'].includes(hostname);
+    return !isLocal &amp;&amp; hostname.includes('.');
+  } catch (err) {
+    return false;
+  }
+}</code></pre>
+      </div>
+      <div>
+        <h3>{{#if isVi}}8 bảng quan hệ &amp; Khởi tạo tự động{{else}}8 Relational Tables &amp; Auto-Init{{/if}}</h3>
+        <p class="muted small">
+          {{#if isVi}}
+            Khi bật <code>AUTO_DB_INIT=true</code>, ứng dụng tự chạy <code>db/schema.sql</code> và <code>db/seed.sql</code> ngay lúc khởi động. Tất cả câu lệnh đều dùng <code>CREATE TABLE IF NOT EXISTS</code> và <code>ON CONFLICT DO NOTHING</code> nên an toàn khi redeploy.
+          {{else}}
+            With <code>AUTO_DB_INIT=true</code>, startup runs <code>db/schema.sql</code> and <code>db/seed.sql</code> using <code>CREATE TABLE IF NOT EXISTS</code> and <code>ON CONFLICT DO NOTHING</code>, making redeploys idempotent.
+          {{/if}}
+        </p>
+        <div class="guide-badges">
+          <code>categories</code>
+          <code>brands</code>
+          <code>products</code>
+          <code>users</code>
+          <code>stock_movements</code>
+          <code>orders</code>
+          <code>order_items</code>
+          <code>user_sessions</code>
+        </div>
+        <p class="muted small guide-note">
+          {{#if isVi}}
+            Mẹo kết nối từ <strong>VS Code PostgreSQL extension</strong>: tách mật khẩu ra khỏi chuỗi kết nối, dán chuỗi <code>postgresql://&lt;USER&gt;@&lt;HOST&gt;/&lt;DB&gt;?sslmode=require</code> và nhập mật khẩu ở ô <em>Password</em> riêng.
+          {{else}}
+            Tip for the <strong>VS Code PostgreSQL extension</strong>: omit the password from the connection string (<code>postgresql://&lt;USER&gt;@&lt;HOST&gt;/&lt;DB&gt;?sslmode=require</code>) and enter it in the separate <em>Password</em> field.
+          {{/if}}
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="env" class="card card-flush guide-section">
+  <div class="card-head">
+    <h2 class="card-title">{{#if isVi}}4. Tham chiếu biến môi trường (Không chứa khóa thật){{else}}4. Environment Variables Reference (Placeholders Only){{/if}}</h2>
+  </div>
+  <div class="guide-table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>{{#if isVi}}Tên biến{{else}}Variable{{/if}}</th>
+          <th>{{#if isVi}}Giá trị mẫu / Mặc định{{else}}Example / Default{{/if}}</th>
+          <th>{{#if isVi}}Mục đích sử dụng{{else}}Purpose{{/if}}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>DATABASE_URL</code></td>
+          <td><code>postgresql://&lt;USER&gt;:&lt;PASS&gt;@&lt;HOST&gt;/&lt;DB&gt;</code></td>
+          <td>{{#if isVi}}Chuỗi kết nối PostgreSQL (Render dùng Internal URL; máy ngoài dùng External URL).{{else}}PostgreSQL connection string (Internal URL on Render; External URL for remote tools).{{/if}}</td>
+        </tr>
+        <tr>
+          <td><code>DB_SSL</code></td>
+          <td><code>auto</code> / <code>true</code> / <code>false</code></td>
+          <td>{{#if isVi}}Ép bật/tắt SSL. Để trống để <code>shouldUseSSL()</code> tự nhận diện.{{else}}Optional SSL override. Omit to let <code>shouldUseSSL()</code> auto-detect.{{/if}}</td>
+        </tr>
+        <tr>
+          <td><code>NODE_ENV</code></td>
+          <td><code>production</code></td>
+          <td>{{#if isVi}}Bật <code>trust proxy</code>, cookie <code>Secure</code> và chế độ tối ưu của Express.{{else}}Enables <code>trust proxy</code>, <code>Secure</code> cookies, and Express production mode.{{/if}}</td>
+        </tr>
+        <tr>
+          <td><code>PORT</code></td>
+          <td><code>3000</code></td>
+          <td>{{#if isVi}}Cổng lắng nghe HTTP (Render tự cấp động khi triển khai).{{else}}HTTP listen port (automatically injected by Render).{{/if}}</td>
+        </tr>
+        <tr>
+          <td><code>AUTO_DB_INIT</code></td>
+          <td><code>true</code></td>
+          <td>{{#if isVi}}Tự khởi tạo 8 bảng và dữ liệu mẫu khi DB mới còn trống.{{else}}Automatically initializes the 8 tables and sample seed data on a fresh DB.{{/if}}</td>
+        </tr>
+        <tr>
+          <td><code>SESSION_SECRET</code></td>
+          <td><code>&lt;32+-char-random-string&gt;</code></td>
+          <td>{{#if isVi}}Khóa ký cookie phiên đăng nhập <code>audiohub.sid</code>.{{else}}Signing secret for the <code>audiohub.sid</code> session cookie.{{/if}}</td>
+        </tr>
+        <tr>
+          <td><code>CLOUDINARY_CLOUD_NAME</code></td>
+          <td><code>&lt;your-cloud-name&gt;</code></td>
+          <td>{{#if isVi}}Tên tài khoản Cloudinary lưu ảnh sản phẩm (folder <code>audiohub/products</code>).{{else}}Cloudinary cloud name for uploaded images (<code>audiohub/products</code> folder).{{/if}}</td>
+        </tr>
+        <tr>
+          <td><code>CLOUDINARY_API_KEY</code></td>
+          <td><code>&lt;your-api-key&gt;</code></td>
+          <td>{{#if isVi}}API Key xác thực upload ảnh từ RAM lên Cloudinary.{{else}}API key used to stream uploaded image buffers to Cloudinary.{{/if}}</td>
+        </tr>
+        <tr>
+          <td><code>CLOUDINARY_API_SECRET</code></td>
+          <td><code>&lt;your-api-secret&gt;</code></td>
+          <td>{{#if isVi}}Khóa bí mật Cloudinary (chỉ đặt trong Environment/Secrets).{{else}}Cloudinary API secret (Environment/Secrets only).{{/if}}</td>
+        </tr>
+        <tr>
+          <td><code>DEFAULT_LANG</code></td>
+          <td><code>en</code> / <code>vi</code></td>
+          <td>{{#if isVi}}Ngôn ngữ mặc định của giao diện (mặc định: <code>en</code>).{{else}}Default UI language (defaults to <code>en</code>).{{/if}}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="cicd" class="card card-flush guide-section">
+  <div class="card-head">
+    <h2 class="card-title">{{#if isVi}}5. CI/CD, Sao lưu hằng ngày, Khôi phục DB 30 ngày &amp; UptimeRobot{{else}}5. CI/CD, Daily Backups, 30-Day Restore &amp; UptimeRobot{{/if}}</h2>
+  </div>
+  <div class="card-body">
+    <div class="grid-2-equal">
+      <div>
+        <h3>{{#if isVi}}Tự động hóa GitHub Actions{{else}}GitHub Actions Automation{{/if}}</h3>
+        <ul class="guide-list">
+          <li>
+            <strong>CI (<code>ci.yml</code>):</strong>
+            {{#if isVi}}
+              Chạy trên mọi <code>push</code> / PR vào <code>main</code>: kiểm tra cú pháp JS, kiểm thử Docker Compose &amp; Dockerfile, khởi chạy PostgreSQL 18, chạy <strong>7 bài smoke test</strong> và diễn tập <code>pg_dump</code> + khôi phục bằng <code>scripts/restore-db.sh</code>.
+            {{else}}
+              Triggers on every <code>push</code> / PR to <code>main</code>: checks JS syntax, validates Docker Compose &amp; Dockerfile, boots PostgreSQL 18, runs <strong>7 automated tests</strong>, and verifies a live <code>pg_dump</code> + <code>scripts/restore-db.sh</code> restore drill.
+            {{/if}}
+          </li>
+          <li>
+            <strong>Daily Backup (<code>backup-db.yml</code>):</strong>
+            {{#if isVi}}
+              Lịch cron <code>0 2 * * *</code> (<strong>09:00 GMT+7 hằng ngày</strong>) xuất song song 2 định dạng <code>.dump</code> và <code>.sql.gz</code>, lưu tại GitHub Actions Artifacts trong <strong>30 ngày</strong> để phòng gói PostgreSQL Free trên Render hết hạn.
+            {{else}}
+              Runs daily at <code>0 2 * * *</code> (<strong>09:00 GMT+7</strong>), archiving both <code>.dump</code> and <code>.sql.gz</code> files in GitHub Actions Artifacts for <strong>30 days</strong> to protect against Render Free DB expiration.
+            {{/if}}
+          </li>
+          <li>
+            <strong>UptimeRobot (Keep-Warm):</strong>
+            {{#if isVi}}
+              Tạo monitor <code>HTTP(s)</code> trỏ tới <code>{{liveUrl}}/health</code> với chu kỳ <strong>5 phút</strong>. Endpoint bỏ qua <code>express-session</code> nên không tạo dữ liệu rác trong <code>user_sessions</code> và cảnh báo ngay nếu DB mất kết nối (HTTP 503).
+            {{else}}
+              Add an <code>HTTP(s)</code> monitor polling <code>{{liveUrl}}/health</code> every <strong>5 minutes</strong>. It bypasses <code>express-session</code> to avoid polluting <code>user_sessions</code> and alerts immediately on DB outages (HTTP 503).
+            {{/if}}
+          </li>
+        </ul>
+      </div>
+      <div>
+        <h3>{{#if isVi}}Khôi phục khi PostgreSQL Render hết hạn (30 ngày){{else}}Restore Checklist After 30-Day DB Expiry{{/if}}</h3>
+        <ol class="guide-list guide-ol">
+          <li>{{#if isVi}}Tải artifact <code>audiohub-db-backup-*</code> mới nhất trong tab <strong>Actions &rarr; Backup Database</strong>.{{else}}Download the latest <code>audiohub-db-backup-*</code> artifact from <strong>Actions &rarr; Backup Database</strong>.{{/if}}</li>
+          <li>{{#if isVi}}Tạo PostgreSQL 18 mới tại Render (Singapore, Free) và lấy External/Internal URL mới.{{else}}Provision a new Render PostgreSQL 18 instance (Singapore, Free) and copy both URLs.{{/if}}</li>
+          <li>{{#if isVi}}Nạp lại file <code>.dump</code> bằng một trong các lệnh sau:{{else}}Restore the <code>.dump</code> archive with any of the commands below:{{/if}}</li>
+        </ol>
+        <pre class="code-block"><code># Standalone PostgreSQL CLI (no Docker required)
+pg_restore --clean --if-exists --no-owner --no-acl \
+  -d "&lt;EXTERNAL_DATABASE_URL&gt;?sslmode=require" audiohub-backup.dump
+
+# Or use the repository helper scripts (with Docker)
+./scripts/restore-db.sh audiohub-backup.dump "&lt;EXTERNAL_DATABASE_URL&gt;?sslmode=require"
+.\scripts\restore-db.ps1 -BackupFile audiohub-backup.dump -DatabaseUrl "&lt;EXTERNAL_DATABASE_URL&gt;?sslmode=require"</code></pre>
+        <p class="muted small guide-note">
+          {{#if isVi}}
+            Bước cuối: cập nhật <code>DATABASE_URL</code> ở <strong>Render Environment</strong> (Internal URL) và <strong>GitHub Actions Secret</strong> (External URL).
+          {{else}}
+            Final step: update <code>DATABASE_URL</code> in <strong>Render Environment</strong> (Internal URL) and <strong>GitHub Actions Secrets</strong> (External URL).
+          {{/if}}
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="local" class="card card-flush guide-section">
+  <div class="card-head">
+    <h2 class="card-title">{{#if isVi}}6. Chạy nhanh trên máy cá nhân (Local Quick Start){{else}}6. Local Quick Start &amp; Verification{{/if}}</h2>
+    <a class="btn btn-sm" href="{{repoUrl}}/blob/main/README.md" target="_blank" rel="noopener noreferrer">
+      README.md {{> icon name="external-link"}}
+    </a>
+  </div>
+  <div class="card-body">
+    <pre class="code-block"><code>git clone https://github.com/thancau04/audiohub-store.git
+cd audiohub-store
+npm install
+
+# Configure .env with DATABASE_URL, DB_SSL=false (for local DB), and SESSION_SECRET
+npm run db:init
+npm start
+
+# Run automated smoke tests (against a local/test database)
+npm test</code></pre>
+  </div>
+</section>
+

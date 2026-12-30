@@ -63,6 +63,7 @@ const DICTS = {
     // Layout & Navigation
     'nav.overview': 'Overview',
     'nav.products': 'Products',
+    'nav.guide': 'Deploy Guide',
     'nav.inventory': 'Inventory',
     'nav.orders': 'Orders',
     'nav.reports': 'Reports',
@@ -76,6 +77,7 @@ const DICTS = {
 
     // Titles
     'title.home': 'Overview',
+    'title.guide': 'Deployment & PostgreSQL Guide',
     'title.products': 'Products',
     'title.productNew': 'Add Product',
     'title.productEdit': 'Edit Product',
@@ -382,6 +384,7 @@ const DICTS = {
   vi: {
     'nav.overview': 'Tổng quan',
     'nav.products': 'Sản phẩm',
+    'nav.guide': 'Hướng dẫn Deploy',
     'nav.inventory': 'Kho',
     'nav.orders': 'Đơn hàng',
     'nav.reports': 'Báo cáo',
@@ -394,6 +397,7 @@ const DICTS = {
     'lang.switchToVi': 'Chuyển sang Tiếng Việt',
 
     'title.home': 'Tổng quan',
+    'title.guide': 'Hướng dẫn Deploy & PostgreSQL',
     'title.products': 'Sản phẩm',
     'title.productNew': 'Thêm sản phẩm',
     'title.productEdit': 'Sửa sản phẩm',
@@ -800,3 +804,4 @@ module.exports = {
   translateNote,
   i18nMiddleware,
 };
+

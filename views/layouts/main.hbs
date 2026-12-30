@@ -22,6 +22,7 @@
       <nav class="nav">
         <a class="nav-link {{#if (eq navActive "home")}}is-active{{/if}}" href="/">{{> icon name="dashboard"}} {{t "nav.overview"}}</a>
         <a class="nav-link {{#if (eq navActive "products")}}is-active{{/if}}" href="/products">{{> icon name="package"}} {{t "nav.products"}}</a>
+        <a class="nav-link {{#if (eq navActive "guide")}}is-active{{/if}}" href="/guide">{{> icon name="book-open"}} {{t "nav.guide"}}</a>
         {{#if currentUser}}
         <a class="nav-link {{#if (eq navActive "inventory")}}is-active{{/if}}" href="/inventory">{{> icon name="warehouse"}} {{t "nav.inventory"}}</a>
         <a class="nav-link {{#if (eq navActive "orders")}}is-active{{/if}}" href="/orders">{{> icon name="shopping-cart"}} {{t "nav.orders"}}</a>
@@ -55,16 +56,17 @@
         {{/if}}
       </nav>
     </div>
-    {{#if currentUser}}
     <div class="mobile-nav container">
       <a class="{{#if (eq navActive "home")}}is-active{{/if}}" href="/">{{t "nav.overview"}}</a>
       <a class="{{#if (eq navActive "products")}}is-active{{/if}}" href="/products">{{t "nav.products"}}</a>
+      <a class="{{#if (eq navActive "guide")}}is-active{{/if}}" href="/guide">{{t "nav.guide"}}</a>
+      {{#if currentUser}}
       <a class="{{#if (eq navActive "inventory")}}is-active{{/if}}" href="/inventory">{{t "nav.inventory"}}</a>
       <a class="{{#if (eq navActive "orders")}}is-active{{/if}}" href="/orders">{{t "nav.orders"}}</a>
       <a class="{{#if (eq navActive "reports")}}is-active{{/if}}" href="/reports">{{t "nav.reports"}}</a>
       {{#if isAdmin}}<a class="{{#if (eq navActive "admin")}}is-active{{/if}}" href="/admin/users">{{t "nav.users"}}</a>{{/if}}
+      {{/if}}
     </div>
-    {{/if}}
   </header>
 
   <main class="container">
@@ -72,8 +74,15 @@
   </main>
 
   <footer class="footer">
-    <div class="container">
-      {{t "footer.text"}}
+    <div class="container footer-inner">
+      <span>{{t "footer.text"}}</span>
+      <span class="footer-links">
+        <a href="/guide">{{t "nav.guide"}}</a>
+        <span aria-hidden="true">·</span>
+        <a href="/health" target="_blank" rel="noopener noreferrer">/health</a>
+        <span aria-hidden="true">·</span>
+        <a href="https://github.com/thancau04/audiohub-store" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </span>
     </div>
   </footer>
 </body>
